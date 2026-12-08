@@ -1,0 +1,1647 @@
+/* ============================================================================
+   L'ANTRE DU CADDRILLAGE — SUPER-THÈME « ANTRE 95 » (Inspiration PelfortOS)
+   Design rétro Windows 95 authentique, pixel-art & adapté Desktop / Mobile.
+   Actif uniquement lorsque <body class="theme-os95">.
+   Tous les autres thèmes classiques / glassmorphism restent 100% intacts.
+   ============================================================================ */
+
+@font-face {
+  font-family: 'W95FA';
+  src: url('os95/w95fa.woff2') format('woff2'),
+       url('os95/W95FA.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Éléments propres au mode OS 95 (masqués dans tous les thèmes classiques) */
+.os95-only {
+  display: none;
+}
+
+body.theme-os95 .os95-only {
+  display: flex;
+}
+
+body.theme-os95 .classic-emoji {
+  display: none !important;
+}
+
+/* ============================================================================
+   1. VARIABLES & BASE GLOBALE OS 95
+   ============================================================================ */
+
+body.theme-os95 {
+  --bg: #008080;
+  --bg-subtle: #c0c0c0;
+  --surface: #c0c0c0;
+  --surface-hover: #d4d0c8;
+  --surface-modal: #c0c0c0;
+  --border: #808080;
+  --border-strong: #000000;
+  --text: #000000;
+  --text-muted: #222222;
+  --text-faint: #555555;
+  --accent: #000080;
+  --accent-contrast: #ffffff;
+  --tag-bg: #dfdfdf;
+  --tag-text: #000000;
+  --badge-bg: #000080;
+  --badge-text: #ffffff;
+  --shadow-sm: none;
+  --shadow-md: 3px 3px 0 rgba(0, 0, 0, 0.42);
+  --shadow-lg: 4px 4px 0 rgba(0, 0, 0, 0.5);
+  --dock-bg: #c0c0c0;
+  --dock-border: #000000;
+  --dock-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+  --dock-text: #000000;
+  --reader-header-bg: #000080;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-full: 0px;
+
+  background-color: #008080 !important;
+  background-image: none !important;
+  color: #000000 !important;
+  min-height: 100vh;
+}
+
+/* Override de la police Calibri globale par W95FA */
+body.theme-os95,
+body.theme-os95 *,
+body.theme-os95 *::before,
+body.theme-os95 *::after,
+body.theme-os95 button,
+body.theme-os95 input,
+body.theme-os95 textarea,
+body.theme-os95 select,
+body.theme-os95 optgroup {
+  font-family: 'W95FA', 'MS Sans Serif', Tahoma, 'Segoe UI', sans-serif !important;
+  letter-spacing: 0.015em;
+}
+
+/* Neutralisation des fonds/effets des autres thèmes */
+body.theme-os95 .theme-bg-layer,
+body.theme-os95 .theme-bg-overlay,
+body.theme-os95 .halloween-canvas,
+body.theme-os95 .snow-canvas {
+  display: none !important;
+}
+
+/* Scrollbar rétro Win95 (WebKit / Chromium / Safari) */
+body.theme-os95 ::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+  background: #dfdfdf;
+}
+
+body.theme-os95 ::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(#c0c0c0 0% 25%, #dfdfdf 0% 50%) 50% / 2px 2px;
+}
+
+body.theme-os95 ::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080;
+}
+
+body.theme-os95 ::-webkit-scrollbar-button {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  height: 16px;
+  width: 16px;
+}
+
+/* ============================================================================
+   2. FENÊTRE PRINCIPALE (.site-wrapper) & CHROME WIN95
+   ============================================================================ */
+
+body.theme-os95 .site-wrapper {
+  max-width: 1080px;
+  width: calc(100% - 110px);
+  margin: 22px auto 38px;
+  padding: 0;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 4px 4px 0 rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+/* Barre de titre Windows 95 de la fenêtre principale */
+body.theme-os95 .os95-main-titlebar {
+  background: #000080;
+  color: #ffffff;
+  padding: 3px 5px 3px 6px;
+  margin: 2px 2px 0 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  user-select: none;
+  min-height: 26px;
+}
+
+body.theme-os95 .os95-main-titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+body.theme-os95 .os95-titlebar-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+body.theme-os95 .os95-titlebar-text {
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.theme-os95 .os95-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+body.theme-os95 .os95-win-ctrl {
+  width: 18px;
+  height: 16px;
+  background: #c0c0c0;
+  border-top: 1.5px solid #ffffff;
+  border-left: 1.5px solid #ffffff;
+  border-right: 1.5px solid #000000;
+  border-bottom: 1.5px solid #000000;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #000000;
+  font-size: 11px;
+  line-height: 1;
+  cursor: default;
+  padding: 0;
+}
+
+/* Barre d'état Win95 en bas de la fenêtre */
+body.theme-os95 .os95-statusbar {
+  margin: 0 2px 2px 2px;
+  padding: 4px 6px 4px;
+  border-top: 1px solid #808080;
+  box-shadow: inset 0 1px 0 #ffffff;
+  background: #c0c0c0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: #000000;
+}
+
+body.theme-os95 .os95-status-pane {
+  border-top: 1px solid #808080;
+  border-left: 1px solid #808080;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+  padding: 2px 8px;
+  background: #c0c0c0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.theme-os95 .os95-status-pane-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ============================================================================
+   3. EN-TÊTE, BARRE D'OUTILS & TITRE
+   ============================================================================ */
+
+body.theme-os95 .site-header {
+  margin: 0;
+  padding: 0 14px 16px;
+  border-bottom: none;
+  text-align: left;
+  background: #c0c0c0;
+}
+
+body.theme-os95 .top-bar {
+  margin: 0 -14px 14px;
+  padding: 6px 12px;
+  background: #c0c0c0;
+  border-bottom: 1px solid #808080;
+  box-shadow: 0 1px 0 #ffffff;
+  gap: 8px;
+}
+
+body.theme-os95 .top-bar-left {
+  gap: 6px;
+}
+
+/* Style universel des boutons 3D Windows 95 */
+body.theme-os95 .btn-about-link,
+body.theme-os95 .btn-personal-space,
+body.theme-os95 .btn-primary,
+body.theme-os95 .btn-secondary,
+body.theme-os95 .btn-read,
+body.theme-os95 .btn-download,
+body.theme-os95 .btn-comment,
+body.theme-os95 .btn-apps-toggle,
+body.theme-os95 .btn-app-platform,
+body.theme-os95 .btn-random-pick,
+body.theme-os95 .btn-search-toggle,
+body.theme-os95 .btn-poetry-expand,
+body.theme-os95 .btn-sm-action,
+body.theme-os95 .btn-sm-download,
+body.theme-os95 .btn-toggle-all-versions,
+body.theme-os95 .btn-danger-outline,
+body.theme-os95 .btn-danger {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+  transform: none !important;
+  font-size: 13px;
+  font-weight: normal;
+  padding: 5px 12px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+body.theme-os95 .btn-about-link:hover,
+body.theme-os95 .btn-personal-space:hover,
+body.theme-os95 .btn-primary:hover,
+body.theme-os95 .btn-secondary:hover,
+body.theme-os95 .btn-read:hover,
+body.theme-os95 .btn-download:hover,
+body.theme-os95 .btn-comment:hover,
+body.theme-os95 .btn-apps-toggle:hover,
+body.theme-os95 .btn-app-platform:hover,
+body.theme-os95 .btn-random-pick:hover,
+body.theme-os95 .btn-search-toggle:hover,
+body.theme-os95 .btn-poetry-expand:hover,
+body.theme-os95 .btn-sm-action:hover,
+body.theme-os95 .btn-sm-download:hover,
+body.theme-os95 .btn-toggle-all-versions:hover {
+  background: #d0d0d0 !important;
+  color: #000000 !important;
+  transform: none !important;
+}
+
+body.theme-os95 .btn-about-link:active,
+body.theme-os95 .btn-personal-space:active,
+body.theme-os95 .btn-primary:active,
+body.theme-os95 .btn-secondary:active,
+body.theme-os95 .btn-read:active,
+body.theme-os95 .btn-download:active,
+body.theme-os95 .btn-comment:active,
+body.theme-os95 .btn-apps-toggle:active,
+body.theme-os95 .btn-apps-toggle.active,
+body.theme-os95 .btn-app-platform:active,
+body.theme-os95 .btn-random-pick:active,
+body.theme-os95 .btn-search-toggle:active,
+body.theme-os95 .btn-search-toggle.active,
+body.theme-os95 .btn-poetry-expand:active,
+body.theme-os95 .btn-sm-action:active {
+  border-top: 2px solid #000000 !important;
+  border-left: 2px solid #000000 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf !important;
+  background: #b8b8b8 !important;
+  padding-top: 6px;
+  padding-bottom: 4px;
+}
+
+body.theme-os95 .btn-about-link:focus-visible,
+body.theme-os95 .btn-personal-space:focus-visible,
+body.theme-os95 .btn-primary:focus-visible,
+body.theme-os95 .btn-secondary:focus-visible,
+body.theme-os95 .btn-read:focus-visible,
+body.theme-os95 .btn-download:focus-visible,
+body.theme-os95 .btn-comment:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
+}
+
+/* Boutons d'action principaux avec accentuation Win95 (bordure noire renforcée / gras) */
+body.theme-os95 .btn-primary,
+body.theme-os95 .btn-read,
+body.theme-os95 .btn-play-interactive {
+  font-weight: bold;
+  outline: 1px solid #000000;
+  outline-offset: -1px;
+}
+
+body.theme-os95 .btn-danger,
+body.theme-os95 .btn-danger-outline {
+  color: #800000 !important;
+  font-weight: bold;
+}
+
+/* Pastille "Hors-ligne" dans le bouton Application */
+body.theme-os95 .app-btn-pill {
+  border-radius: 0 !important;
+  background: #000080 !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  padding: 1px 5px !important;
+  border: none !important;
+  text-transform: uppercase;
+}
+
+/* Bloc titre principal style bannière d'en-tête Windows 95 */
+body.theme-os95 .site-title {
+  font-size: clamp(1.75rem, 3.6vw, 2.55rem) !important;
+  font-weight: bold !important;
+  color: #000080 !important;
+  letter-spacing: 0.03em !important;
+  text-shadow: 1px 1px 0 #ffffff !important;
+  margin-bottom: 4px !important;
+  text-align: center;
+  line-height: 1.15;
+}
+
+body.theme-os95 .site-tagline {
+  font-size: 14px !important;
+  color: #222222 !important;
+  text-align: center;
+  margin: 0 auto !important;
+  max-width: 680px;
+}
+
+/* ============================================================================
+   4. REMPLACEMENT DES ICÔNES MODERNES PAR LES ICÔNES PIXEL-ART (os95/icons/)
+   ============================================================================ */
+
+/* Masquer les SVG vectoriels modernes dans les boutons ciblés */
+body.theme-os95 #btnOpenAboutModal > svg,
+body.theme-os95 #btnOpenDownloadModal > svg,
+body.theme-os95 #btnOpenPersonalSpace > svg,
+body.theme-os95 #btnToggleSearch > svg,
+body.theme-os95 .btn-read > svg,
+body.theme-os95 .btn-download > svg,
+body.theme-os95 .btn-comment > svg,
+body.theme-os95 .btn-apps-toggle > svg:first-of-type,
+body.theme-os95 button[id^="btn-dl-twee-"] > svg,
+body.theme-os95 button[id^="btn-dl-zip-"] > svg,
+body.theme-os95 #readerDownloadBtn > svg,
+body.theme-os95 #readerCommentBtn > svg,
+body.theme-os95 #readerOpenTabBtn > svg,
+body.theme-os95 #btnInteractiveDownloadsMenu > svg:first-of-type,
+body.theme-os95 #interactiveFullscreenBtn > svg,
+body.theme-os95 #btnExitInteractiveModal > svg,
+body.theme-os95 .search-input-icon > svg,
+body.theme-os95 #btnReturnShowcase > svg {
+  display: none !important;
+}
+
+/* Helper de base pour les icônes pixel-art injectées */
+body.theme-os95 #btnOpenAboutModal::before,
+body.theme-os95 #btnOpenDownloadModal::before,
+body.theme-os95 #btnOpenPersonalSpace::before,
+body.theme-os95 #btnToggleSearch::before,
+body.theme-os95 .btn-read::before,
+body.theme-os95 .btn-download::before,
+body.theme-os95 .btn-comment::before,
+body.theme-os95 .btn-apps-toggle::before,
+body.theme-os95 button[id^="btn-dl-twee-"]::before,
+body.theme-os95 button[id^="btn-dl-zip-"]::before,
+body.theme-os95 #btnRandomPick::before,
+body.theme-os95 .writing-badge-favorite::before,
+body.theme-os95 .card-category-badge.badge-interactive::before,
+body.theme-os95 .btn-app-platform::before,
+body.theme-os95 #readerDownloadBtn::before,
+body.theme-os95 #readerCommentBtn::before,
+body.theme-os95 #readerOpenTabBtn::before,
+body.theme-os95 #btnInteractiveDownloadsMenu::before,
+body.theme-os95 #interactiveFullscreenBtn::before,
+body.theme-os95 #btnExitInteractiveModal::before,
+body.theme-os95 .search-input-icon::before,
+body.theme-os95 #btnReturnShowcase::before,
+body.theme-os95 .category-tab::before,
+body.theme-os95 .reader-header-left::before,
+body.theme-os95 .interactive-dl-item::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Attribution précise des icônes (fichiers PelfortOS + pixel-art provisoires) */
+body.theme-os95 #btnOpenAboutModal::before { background-image: url('os95/icons/txt.png'); }
+body.theme-os95 #btnOpenDownloadModal::before { background-image: url('os95/icons/sysinfo.png'); }
+body.theme-os95 #btnOpenPersonalSpace::before { background-image: url('os95/icons/user.png'); }
+body.theme-os95 #btnToggleSearch::before { background-image: url('os95/icons/search.svg'); }
+body.theme-os95 .search-input-icon::before { background-image: url('os95/icons/search.svg'); }
+
+body.theme-os95 .btn-read::before { background-image: url('os95/icons/pdf.png'); }
+body.theme-os95 .btn-play-interactive::before { background-image: url('os95/icons/play.svg'); }
+body.theme-os95 .btn-download::before { background-image: url('os95/icons/download.svg'); }
+body.theme-os95 button[id^="btn-dl-html-"]::before { background-image: url('os95/icons/globe.svg'); }
+body.theme-os95 button[id^="btn-dl-twee-"]::before { background-image: url('os95/icons/txt.png'); }
+body.theme-os95 button[id^="btn-dl-zip-"]::before { background-image: url('os95/icons/zip.svg'); }
+body.theme-os95 .btn-apps-toggle::before { background-image: url('os95/icons/apps.svg'); }
+body.theme-os95 .btn-comment::before { background-image: url('os95/icons/comment.svg'); }
+body.theme-os95 #btnRandomPick::before { background-image: url('os95/icons/dice.svg'); }
+
+body.theme-os95 .writing-badge-favorite::before {
+  background-image: url('os95/icons/star.svg');
+  width: 14px;
+  height: 14px;
+}
+
+body.theme-os95 .card-category-badge.badge-interactive::before {
+  background-image: url('os95/icons/terminal.png');
+  width: 14px;
+  height: 14px;
+}
+
+/* Plateformes dans le tiroir Applications des cartes */
+body.theme-os95 .btn-app-platform[data-platform="mac"]::before { background-image: url('os95/icons/os-mac.svg'); }
+body.theme-os95 .btn-app-platform[data-platform="windows"]::before { background-image: url('os95/icons/os-win.svg'); }
+body.theme-os95 .btn-app-platform[data-platform="android"]::before { background-image: url('os95/icons/os-android.svg'); }
+body.theme-os95 .btn-app-platform:not([data-platform])::before { background-image: url('os95/icons/apps.svg'); }
+
+/* Onglets de catégories */
+body.theme-os95 .category-tab[data-category="all"]::before { background-image: url('os95/icons/folder.png'); }
+body.theme-os95 .category-tab[data-category="nouvelle"]::before { background-image: url('os95/icons/docx.png'); }
+body.theme-os95 .category-tab[data-category="nouvelle-longue"]::before { background-image: url('os95/icons/docx.png'); }
+body.theme-os95 .category-tab[data-category="roman"]::before { background-image: url('os95/icons/pdf.png'); }
+body.theme-os95 .category-tab[data-category="poesie"]::before { background-image: url('os95/icons/txt.png'); }
+body.theme-os95 .category-tab[data-category="fiction-interactive"]::before { background-image: url('os95/icons/terminal.png'); }
+
+/* Lecteurs PDF & Fiction Interactive */
+body.theme-os95 #pdfReaderModal .reader-header-left::before { background-image: url('os95/icons/pdf.png'); }
+body.theme-os95 #interactiveFictionModal .reader-header-left::before { background-image: url('os95/icons/terminal.png'); }
+body.theme-os95 #readerDownloadBtn::before { background-image: url('os95/icons/download.svg'); }
+body.theme-os95 #readerCommentBtn::before { background-image: url('os95/icons/comment.svg'); }
+body.theme-os95 #readerOpenTabBtn::before { background-image: url('os95/icons/fullscreen.svg'); }
+body.theme-os95 #btnInteractiveDownloadsMenu::before { background-image: url('os95/icons/download.svg'); }
+body.theme-os95 #interactiveFullscreenBtn::before { background-image: url('os95/icons/fullscreen.svg'); }
+body.theme-os95 #btnExitInteractiveModal::before { background-image: url('os95/icons/back.svg'); }
+body.theme-os95 #btnReturnShowcase::before { background-image: url('os95/icons/back.svg'); }
+
+/* Items du menu téléchargement du lecteur interactif */
+body.theme-os95 #interactiveDlHtmlBtn::before { background-image: url('os95/icons/globe.svg'); }
+body.theme-os95 #interactiveDlTweeBtn::before { background-image: url('os95/icons/txt.png'); }
+body.theme-os95 #interactiveDlZipBtn::before { background-image: url('os95/icons/zip.svg'); }
+body.theme-os95 #interactiveDlMacBtn::before { background-image: url('os95/icons/os-mac.svg'); }
+body.theme-os95 #interactiveDlWindowsBtn::before { background-image: url('os95/icons/os-win.svg'); }
+body.theme-os95 #interactiveDlAndroidBtn::before { background-image: url('os95/icons/os-android.svg'); }
+
+/* ============================================================================
+   5. ONGLETS DE CATÉGORIES (STYLE WINDOWS 95 PROPERTY SHEET TABS)
+   ============================================================================ */
+
+body.theme-os95 #showcaseView {
+  padding: 0 14px 18px;
+}
+
+body.theme-os95 .categories-nav-wrapper {
+  margin: 0 0 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+body.theme-os95 .categories-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 2px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  position: relative;
+  z-index: 2;
+}
+
+body.theme-os95 .category-tab {
+  border-radius: 0 !important;
+  background: #b5b5b5 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: none !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px 0 0 #808080 !important;
+  padding: 7px 12px 6px !important;
+  font-size: 13px !important;
+  font-weight: normal !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 1;
+  transition: none !important;
+  transform: none !important;
+}
+
+body.theme-os95 .category-tab:hover {
+  background: #cacaca !important;
+}
+
+body.theme-os95 .category-tab.active {
+  background: #c0c0c0 !important;
+  color: #000080 !important;
+  font-weight: bold !important;
+  padding-top: 9px !important;
+  padding-bottom: 8px !important;
+  margin-bottom: -2px;
+  z-index: 4;
+  border-bottom: 2px solid #c0c0c0 !important;
+}
+
+body.theme-os95 .category-count {
+  font-size: 12px !important;
+  color: #444444 !important;
+  opacity: 1 !important;
+  background: none !important;
+  padding: 0 !important;
+}
+
+body.theme-os95 .category-tab.active .category-count {
+  color: #000080 !important;
+}
+
+/* Panneau principal sous les onglets */
+body.theme-os95 .showcase-header {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 1px solid #808080;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px 0 0 #808080;
+  padding: 12px 14px;
+  margin: 0 !important;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+body.theme-os95 .current-category-title {
+  font-size: 17px !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  letter-spacing: 0.02em;
+}
+
+body.theme-os95 .showcase-controls {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Transformation de la bascule iOS "Temps de lecture" en VRAIE CASE À COCHER WIN95 */
+body.theme-os95 .reading-time-toggle {
+  gap: 7px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+body.theme-os95 .reading-time-toggle:hover {
+  border: 1px dotted #808080;
+}
+
+body.theme-os95 .reading-toggle-switch {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+body.theme-os95 .reading-toggle-handle {
+  display: none !important;
+}
+
+body.theme-os95 .reading-toggle-input:checked + .reading-toggle-switch::after {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 4px;
+  border-left: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+body.theme-os95 .reading-toggle-text {
+  font-size: 13px !important;
+  color: #000000 !important;
+}
+
+/* Sélecteur de tri Win95 (sunken white select) */
+body.theme-os95 .sort-label {
+  font-size: 13px !important;
+  color: #000000 !important;
+}
+
+body.theme-os95 .sort-select,
+body.theme-os95 .search-category-select,
+body.theme-os95 .form-input,
+body.theme-os95 .form-select,
+body.theme-os95 .form-textarea,
+body.theme-os95 .search-input {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf !important;
+  font-size: 13px !important;
+  padding: 5px 8px;
+}
+
+body.theme-os95 .sort-select:focus,
+body.theme-os95 .form-input:focus,
+body.theme-os95 .form-select:focus,
+body.theme-os95 .form-textarea:focus,
+body.theme-os95 .search-input:focus {
+  outline: none !important;
+  border-color: #000080;
+}
+
+/* Bouton recherche carré Win95 */
+body.theme-os95 .btn-search-toggle {
+  width: 30px !important;
+  height: 28px !important;
+  padding: 0 !important;
+}
+
+/* ============================================================================
+   6. PANNEAU DE RECHERCHE WIN95 (zéro glassmorphism)
+   ============================================================================ */
+
+body.theme-os95 .search-panel-container {
+  margin: 0 !important;
+  padding: 12px 14px;
+  background: #c0c0c0;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 1px solid #808080;
+  box-shadow: inset 1px 0 0 #dfdfdf, inset -1px 0 0 #808080;
+}
+
+body.theme-os95 .search-panel-glass {
+  background: #c0c0c0 !important;
+  border-top: 1px solid #808080 !important;
+  border-left: 1px solid #808080 !important;
+  border-right: 1px solid #ffffff !important;
+  border-bottom: 1px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  padding: 12px !important;
+}
+
+body.theme-os95 .search-input-wrapper {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  gap: 6px;
+}
+
+body.theme-os95 .search-input-icon {
+  position: static !important;
+  transform: none !important;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 2px;
+}
+
+body.theme-os95 .search-input {
+  padding-left: 8px !important;
+  flex: 1;
+}
+
+body.theme-os95 .btn-clear-search,
+body.theme-os95 .btn-close-search {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 1.5px solid #ffffff !important;
+  border-left: 1.5px solid #ffffff !important;
+  border-right: 1.5px solid #000000 !important;
+  border-bottom: 1.5px solid #000000 !important;
+  width: 26px;
+  height: 26px;
+  position: static !important;
+  transform: none !important;
+}
+
+body.theme-os95 .search-opt-label {
+  font-size: 13px !important;
+  color: #000000 !important;
+}
+
+body.theme-os95 .search-tag-chip {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 1.5px solid #ffffff !important;
+  border-left: 1.5px solid #ffffff !important;
+  border-right: 1.5px solid #000000 !important;
+  border-bottom: 1.5px solid #000000 !important;
+  font-size: 12px !important;
+  padding: 3px 8px !important;
+  transition: none !important;
+}
+
+body.theme-os95 .search-tag-chip.active,
+body.theme-os95 .search-tag-chip:hover {
+  background: #000080 !important;
+  color: #ffffff !important;
+  border-top: 1.5px solid #000000 !important;
+  border-left: 1.5px solid #000000 !important;
+  border-right: 1.5px solid #ffffff !important;
+  border-bottom: 1.5px solid #ffffff !important;
+}
+
+body.theme-os95 .btn-reset-tags {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #800000 !important;
+  border: 1px solid #808080 !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+}
+
+/* ============================================================================
+   7. GRILLE DES ÉCRITS & CARTES TRANSFORMÉES EN FENÊTRES WIN95
+   ============================================================================ */
+
+body.theme-os95 .showcase-grid {
+  background: #a0a0a0;
+  background-image: radial-gradient(#888888 1px, transparent 1px);
+  background-size: 8px 8px;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf;
+  padding: 16px;
+  margin-top: 0 !important;
+  gap: 16px !important;
+}
+
+/* Chaque écrit devient une vraie petite fenêtre Windows 95 */
+body.theme-os95 .writing-card {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 3px 3px 0 rgba(0, 0, 0, 0.35) !important;
+  padding: 0 0 14px 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+  transform: none !important;
+  overflow: visible;
+}
+
+body.theme-os95 .writing-card:hover {
+  transform: none !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Barre de titre de chaque carte (.card-top) */
+body.theme-os95 .writing-card .card-top {
+  background: #000080 !important;
+  color: #ffffff !important;
+  padding: 4px 10px !important;
+  margin: 2px 2px 12px 2px !important;
+  min-height: 26px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Cartes mises en favori : barre de titre bleu profond avec contour accentué */
+body.theme-os95 .writing-card.is-favorite-card {
+  border-top: 2px solid #ffff80 !important;
+  border-left: 2px solid #ffff80 !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080, 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+body.theme-os95 .writing-card .card-category-badge {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: bold !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.theme-os95 .writing-card .writing-badge-favorite {
+  background: #ffff80 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+  border-radius: 0 !important;
+  padding: 1px 6px !important;
+  font-size: 11px !important;
+  font-weight: bold !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: none !important;
+}
+
+body.theme-os95 .writing-card .card-date {
+  color: #dfdfdf !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+/* Contenu interne des cartes */
+body.theme-os95 .writing-card .card-title,
+body.theme-os95 .writing-card .poetry-title {
+  padding: 0 14px !important;
+  margin: 0 0 8px 0 !important;
+  font-size: 19px !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  line-height: 1.25;
+}
+
+body.theme-os95 .writing-card .card-reading-stats {
+  padding: 0 14px !important;
+  margin-bottom: 10px !important;
+  gap: 6px;
+}
+
+body.theme-os95 .writing-card .stat-pill {
+  border-radius: 0 !important;
+  background: #dfdfdf !important;
+  color: #000000 !important;
+  border-top: 1px solid #808080 !important;
+  border-left: 1px solid #808080 !important;
+  border-right: 1px solid #ffffff !important;
+  border-bottom: 1px solid #ffffff !important;
+  font-size: 12px !important;
+  padding: 2px 7px !important;
+}
+
+body.theme-os95 .writing-card .card-summary {
+  margin: 0 14px 12px !important;
+  padding: 10px 12px !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  white-space: pre-line;
+}
+
+/* Poèmes : vraie zone de document Bloc-notes Win95 (fond blanc enfoncé) */
+body.theme-os95 .writing-card .poetry-container {
+  margin: 0 14px 10px !important;
+  padding: 14px 16px !important;
+  background: #ffffff !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf !important;
+  border-radius: 0 !important;
+}
+
+body.theme-os95 .writing-card .poetry-content {
+  color: #000000 !important;
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+}
+
+body.theme-os95 .writing-card .poetry-fade-overlay {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff 90%) !important;
+}
+
+body.theme-os95 .writing-card .poetry-expand-row {
+  padding: 0 14px 10px !important;
+}
+
+body.theme-os95 .writing-card .card-tags {
+  padding: 0 14px !important;
+  margin-bottom: 12px !important;
+  gap: 5px;
+}
+
+body.theme-os95 .writing-card .card-tag {
+  border-radius: 0 !important;
+  background: #dfdfdf !important;
+  color: #000080 !important;
+  border: 1px solid #808080 !important;
+  font-size: 12px !important;
+  padding: 2px 7px !important;
+}
+
+body.theme-os95 .writing-card .card-actions,
+body.theme-os95 .writing-card .poetry-actions {
+  padding: 10px 14px 0 !important;
+  margin: 0 !important;
+  border-top: 1px solid #808080;
+  box-shadow: inset 0 1px 0 #ffffff;
+  gap: 8px;
+}
+
+/* Tiroir Applications (macOS / Windows / Android) style GroupBox Win95 */
+body.theme-os95 .card-apps-drawer {
+  margin: 12px 14px 0 !important;
+  width: auto !important;
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080 !important;
+  padding: 10px 12px !important;
+  animation: none !important;
+}
+
+body.theme-os95 .card-apps-title {
+  color: #000080 !important;
+  font-size: 12px !important;
+  font-weight: bold !important;
+}
+
+/* ============================================================================
+   8. DOCK FLOTTANT DES THÈMES (#themeDock) EN MODE OS 95
+   ============================================================================ */
+
+body.theme-os95 .theme-dock {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 2px 4px 6px 4px !important;
+  gap: 4px !important;
+  right: 12px;
+}
+
+body.theme-os95 .theme-dock-label {
+  display: block;
+  width: 100%;
+  background: #000080 !important;
+  color: #ffffff !important;
+  padding: 3px 6px !important;
+  margin-bottom: 3px !important;
+  font-size: 11px !important;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+body.theme-os95 .theme-dock .theme-btn {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 1.5px solid #ffffff !important;
+  border-left: 1.5px solid #ffffff !important;
+  border-right: 1.5px solid #000000 !important;
+  border-bottom: 1.5px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+  padding: 5px 6px !important;
+  transition: none !important;
+}
+
+body.theme-os95 .theme-dock .theme-btn:hover {
+  background: #d4d4d4 !important;
+}
+
+body.theme-os95 .theme-dock .theme-btn.active {
+  background: #dfdfdf !important;
+  color: #000080 !important;
+  font-weight: bold !important;
+  border-top: 1.5px solid #000000 !important;
+  border-left: 1.5px solid #000000 !important;
+  border-right: 1.5px solid #ffffff !important;
+  border-bottom: 1.5px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf !important;
+}
+
+body.theme-os95 .theme-dock .theme-preview-dot {
+  border-radius: 0 !important;
+  border: 1px solid #000000 !important;
+}
+
+body.theme-os95 .theme-dock .theme-btn-title {
+  font-size: 11px !important;
+  color: inherit !important;
+}
+
+/* Toujours afficher proprement le bouton "+ Plus" dans le dock OS 95 */
+body.theme-os95 .theme-dock .theme-btn-more {
+  opacity: 1 !important;
+  max-height: none !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+/* Aperçu pastille OS 95 dans le dock & galerie (valable dans tous les thèmes) */
+.dot-os95,
+.preview-os95 {
+  background: linear-gradient(135deg, #008080 0%, #008080 55%, #c0c0c0 55%, #c0c0c0 82%, #000080 82%) !important;
+}
+
+/* ============================================================================
+   9. MODALES, LECTEUR PDF (ACROBAT 95) & LECTEUR FICTION INTERACTIVE
+   ============================================================================ */
+
+body.theme-os95 .modal-backdrop {
+  background: rgba(0, 0, 0, 0.52) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.theme-os95 .modal-container {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 4px 4px 0 rgba(0, 0, 0, 0.55) !important;
+  padding: 2px !important;
+}
+
+body.theme-os95 .modal-header {
+  background: #000080 !important;
+  color: #ffffff !important;
+  padding: 5px 8px !important;
+  border-bottom: none !important;
+  min-height: 30px;
+}
+
+body.theme-os95 .modal-header .modal-title,
+body.theme-os95 .modal-header .reader-doc-title,
+body.theme-os95 .modal-header h3 {
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: bold !important;
+}
+
+body.theme-os95 .modal-header p,
+body.theme-os95 .modal-header span:not(.btn-text):not(.reading-toggle-text) {
+  color: #dfdfdf !important;
+}
+
+/* Garder les textes de boutons dans les headers de lecteurs bien noirs sur gris */
+body.theme-os95 .modal-header .btn-secondary,
+body.theme-os95 .modal-header .btn-secondary span,
+body.theme-os95 .modal-header .interactive-dl-item,
+body.theme-os95 .modal-header .interactive-dl-item span {
+  color: #000000 !important;
+}
+
+body.theme-os95 .modal-header .reading-toggle-text {
+  color: #ffffff !important;
+}
+
+body.theme-os95 .btn-close-modal {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  width: 22px !important;
+  height: 20px !important;
+  font-size: 15px !important;
+  font-weight: bold !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  border-top: 1.5px solid #ffffff !important;
+  border-left: 1.5px solid #ffffff !important;
+  border-right: 1.5px solid #000000 !important;
+  border-bottom: 1.5px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+body.theme-os95 .btn-close-modal:active {
+  border-top: 1.5px solid #000000 !important;
+  border-left: 1.5px solid #000000 !important;
+  border-right: 1.5px solid #ffffff !important;
+  border-bottom: 1.5px solid #ffffff !important;
+}
+
+body.theme-os95 .modal-body {
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  padding: 14px !important;
+}
+
+body.theme-os95 .modal-footer {
+  background: #c0c0c0 !important;
+  border-top: 1px solid #808080 !important;
+  box-shadow: inset 0 1px 0 #ffffff;
+  padding: 10px 14px !important;
+}
+
+/* Lecteur PDF Acrobat Reader 95 */
+body.theme-os95 .pdf-viewer-frame-container {
+  background: #808080 !important;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  margin: 4px;
+}
+
+/* Menu déroulant de téléchargement du lecteur interactif */
+body.theme-os95 .interactive-downloads-menu {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5) !important;
+  padding: 3px !important;
+}
+
+body.theme-os95 .interactive-dl-item {
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #000000 !important;
+  font-size: 13px !important;
+  padding: 6px 10px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.theme-os95 .interactive-dl-item:hover {
+  background: #000080 !important;
+  color: #ffffff !important;
+}
+
+body.theme-os95 .interactive-dl-item:hover span {
+  color: #ffffff !important;
+}
+
+/* Modale Galerie des Thèmes en mode OS 95 */
+body.theme-os95 .theme-gallery-card {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+body.theme-os95 .theme-gallery-card.active {
+  background: #000080 !important;
+  color: #ffffff !important;
+  border-top: 2px solid #000000 !important;
+  border-left: 2px solid #000000 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+
+body.theme-os95 .theme-gallery-card.active .theme-card-title,
+body.theme-os95 .theme-gallery-card.active .theme-card-desc {
+  color: #ffffff !important;
+}
+
+body.theme-os95 .theme-card-badge {
+  border-radius: 0 !important;
+  background: #dfdfdf !important;
+  color: #000000 !important;
+  border: 1px solid #808080 !important;
+}
+
+/* Modale À propos & Modale Télécharger l'app */
+body.theme-os95 .about-text-content,
+body.theme-os95 .download-detected-card,
+body.theme-os95 .app-update-card,
+body.theme-os95 .download-feature-item,
+body.theme-os95 .platform-card {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000, inset -1px -1px 0 #dfdfdf !important;
+}
+
+body.theme-os95 .meta-tag,
+body.theme-os95 .platform-badge-status,
+body.theme-os95 .detected-badge {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border: 1px solid #808080 !important;
+}
+
+/* ============================================================================
+   10. ESPACE PERSONNEL (ADMIN) EN MODE OS 95
+   ============================================================================ */
+
+body.theme-os95 .personal-space-view {
+  padding: 14px !important;
+  background: #c0c0c0;
+}
+
+body.theme-os95 .admin-header,
+body.theme-os95 .admin-section,
+body.theme-os95 .admin-card,
+body.theme-os95 .admin-writing-item,
+body.theme-os95 .admin-comment-item,
+body.theme-os95 .analytics-stat-card,
+body.theme-os95 .site-status-control-card,
+body.theme-os95 .upload-drop-zone,
+body.theme-os95 .interactive-apps-box {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+}
+
+body.theme-os95 .upload-drop-zone,
+body.theme-os95 .analytics-events-list,
+body.theme-os95 .analytics-top-list {
+  background: #ffffff !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+
+/* ============================================================================
+   11. NOTIFICATIONS TOAST (INFO-BULLES JAUNES WIN95)
+   ============================================================================ */
+
+body.theme-os95 .toast {
+  border-radius: 0 !important;
+  background: #ffffe1 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+  font-size: 13px !important;
+  backdrop-filter: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+body.theme-os95 .toast > span:first-child {
+  display: none !important;
+}
+
+body.theme-os95 .toast::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background: url('os95/icons/sysinfo.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+/* ============================================================================
+   12. ADAPTATION MOBILE RESPONSIVE (SMARTPHONES & TABLETTES)
+   ============================================================================ */
+
+@media (max-width: 900px) {
+  body.theme-os95 .site-wrapper {
+    width: calc(100% - 16px);
+    margin: 8px auto 78px;
+  }
+
+  /* Dock bas façon Barre des tâches Windows 95 sur mobile */
+  body.theme-os95 .theme-dock {
+    position: fixed !important;
+    left: 6px !important;
+    right: 6px !important;
+    bottom: 6px !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    z-index: 950 !important;
+  }
+
+  body.theme-os95 .theme-dock-label {
+    display: none !important;
+  }
+
+  body.theme-os95 .theme-dock .theme-btn {
+    flex: 1;
+    min-height: 36px;
+    padding: 5px 4px !important;
+    justify-content: center;
+  }
+
+  body.theme-os95 .theme-dock .theme-btn-more {
+    opacity: 1 !important;
+    max-height: none !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    flex: 0 0 auto;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  body.theme-os95 .site-wrapper {
+    width: calc(100% - 8px);
+    margin: 4px auto 76px;
+  }
+
+  body.theme-os95 .site-header {
+    padding: 0 8px 12px;
+  }
+
+  body.theme-os95 .top-bar {
+    margin: 0 -8px 10px;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  body.theme-os95 .top-bar-left {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  body.theme-os95 .btn-about-link,
+  body.theme-os95 .btn-personal-space {
+    padding: 6px 8px !important;
+    min-height: 34px;
+    font-size: 12px !important;
+  }
+
+  body.theme-os95 .app-btn-pill {
+    display: none !important;
+  }
+
+  body.theme-os95 #showcaseView {
+    padding: 0 8px 12px;
+  }
+
+  /* Onglets catégories en rangées propres (sans barre de défilement) */
+  body.theme-os95 .categories-nav {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    padding-bottom: 0;
+    gap: 3px;
+  }
+
+  body.theme-os95 .category-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 7px 8px !important;
+    min-height: 34px;
+    font-size: 12px !important;
+    margin-bottom: 0 !important;
+    border-bottom: 2px solid #000000 !important;
+  }
+
+  body.theme-os95 .category-tab.active {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    border-bottom: 2px solid #000080 !important;
+  }
+
+  body.theme-os95 .showcase-header {
+    padding: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  body.theme-os95 .showcase-controls {
+    width: 100%;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px;
+  }
+
+  body.theme-os95 .reading-time-toggle {
+    width: fit-content !important;
+    justify-content: flex-start !important;
+    padding: 4px 2px !important;
+  }
+
+  body.theme-os95 .sort-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.theme-os95 .sort-select {
+    width: 100%;
+    min-height: 34px;
+  }
+
+  body.theme-os95 .btn-search-toggle {
+    width: 100% !important;
+    height: 34px !important;
+  }
+
+  body.theme-os95 .btn-search-toggle::after {
+    content: 'Rechercher...';
+    font-size: 13px;
+  }
+
+  body.theme-os95 .showcase-grid {
+    padding: 10px;
+    gap: 12px !important;
+  }
+
+  body.theme-os95 .writing-card {
+    overflow: hidden !important;
+  }
+
+  body.theme-os95 .writing-card .card-title,
+  body.theme-os95 .writing-card .poetry-title {
+    font-size: 17px !important;
+    padding: 0 10px !important;
+  }
+
+  body.theme-os95 .writing-card .card-summary,
+  body.theme-os95 .writing-card .poetry-container {
+    margin: 0 10px 10px !important;
+    padding: 10px !important;
+    font-size: 14px !important;
+  }
+
+  body.theme-os95 .writing-card .poetry-content {
+    font-size: 15px !important;
+  }
+
+  body.theme-os95 .writing-card .card-tags,
+  body.theme-os95 .writing-card .card-reading-stats,
+  body.theme-os95 .writing-card .poetry-expand-row {
+    padding: 0 10px !important;
+  }
+
+  body.theme-os95 .writing-card .card-actions,
+  body.theme-os95 .writing-card .card-actions-interactive,
+  body.theme-os95 .writing-card .poetry-actions {
+    padding: 10px 10px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  body.theme-os95 .writing-card .card-actions > button,
+  body.theme-os95 .writing-card .card-actions-interactive > button,
+  body.theme-os95 .writing-card .poetry-actions > button {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 38px;
+    font-size: 13px !important;
+    padding: 7px 10px !important;
+  }
+
+  body.theme-os95 .card-apps-drawer {
+    margin: 10px 10px 0 !important;
+  }
+
+  body.theme-os95 .card-apps-buttons-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.theme-os95 .btn-app-platform {
+    width: 100%;
+    min-height: 36px;
+    justify-content: flex-start;
+  }
+
+  body.theme-os95 .os95-statusbar {
+    font-size: 11px;
+    padding: 4px;
+  }
+
+  body.theme-os95 .os95-status-pane-extra {
+    display: none !important;
+  }
+
+  /* Modales bien adaptées au petit écran */
+  body.theme-os95 .modal-container {
+    width: 96vw !important;
+    max-width: 96vw !important;
+    max-height: 92vh !important;
+  }
+
+  body.theme-os95 .modal-container.interactive-fiction-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+  }
+
+  body.theme-os95 .modal-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  body.theme-os95 .reader-header-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  body.theme-os95 .modal-header .btn-secondary {
+    padding: 5px 8px !important;
+    min-height: 32px;
+    font-size: 12px !important;
+  }
+}

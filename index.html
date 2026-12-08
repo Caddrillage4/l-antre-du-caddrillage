@@ -8,8 +8,9 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme-os95.css">
 </head>
-<body class="theme-white">
+<body class="theme-os95">
 
   <!-- Fonds d'écran spécifiques pour les thèmes illustrés -->
   <div class="theme-bg-layer bg-galaxy" id="galaxyBg" aria-hidden="true"></div>
@@ -24,10 +25,14 @@
   <canvas id="halloweenCanvas" class="halloween-canvas" aria-hidden="true"></canvas>
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
-  <!-- Barre flottante latérale pour choisir le fond (Clair / Sombre / Galaxie / +) -->
+  <!-- Barre flottante latérale pour choisir le fond (OS 95 / Clair / Sombre / Galaxie / +) -->
   <aside class="theme-dock" id="themeDock" aria-label="Sélecteur de fond">
     <span class="theme-dock-label">Fond</span>
-    <button type="button" class="theme-btn active" data-theme="white" title="Fond Clair" aria-pressed="true">
+    <button type="button" class="theme-btn active" data-theme="os95" title="Super-thème Antre 95 (Rétro OS)" aria-pressed="true">
+      <span class="theme-preview-dot dot-os95"></span>
+      <span class="theme-btn-title">OS 95</span>
+    </button>
+    <button type="button" class="theme-btn" data-theme="white" title="Fond Clair" aria-pressed="false">
       <span class="theme-preview-dot dot-white"></span>
       <span class="theme-btn-title">Clair</span>
     </button>
@@ -47,6 +52,25 @@
   </aside>
 
   <div class="site-wrapper">
+
+    <!-- Barre de titre fenêtre Windows 95 (visible uniquement dans le super-thème Antre 95) -->
+    <div class="os95-only os95-main-titlebar" aria-hidden="true">
+      <div class="os95-main-titlebar-left">
+        <img src="os95/icons/sysinfo.png" class="os95-titlebar-icon" alt="">
+        <span class="os95-titlebar-text" id="os95WindowTitleText">L'antre du caddrillage — Explorateur d'écrits</span>
+      </div>
+      <div class="os95-window-controls">
+        <span class="os95-win-ctrl" title="Réduire">
+          <svg width="9" height="9" viewBox="0 0 9 9"><rect x="1" y="7" width="7" height="2" fill="#000"/></svg>
+        </span>
+        <span class="os95-win-ctrl" title="Agrandir">
+          <svg width="9" height="9" viewBox="0 0 9 9"><rect x="0.5" y="1.5" width="8" height="7" fill="none" stroke="#000" stroke-width="1"/><rect x="0.5" y="1.5" width="8" height="2" fill="#000"/></svg>
+        </span>
+        <span class="os95-win-ctrl" title="Fermer">
+          <svg width="9" height="9" viewBox="0 0 9 9"><path d="M1.5,1.5 L7.5,7.5 M7.5,1.5 L1.5,7.5" stroke="#000" stroke-width="1.6" stroke-linecap="square"/></svg>
+        </span>
+      </div>
+    </div>
 
     <!-- En-tête principal -->
     <header class="site-header">
@@ -206,7 +230,7 @@
 
               <!-- Bouton Aléatoire 🎲 (aligné sur le sélecteur, tout à droite) -->
               <button type="button" class="btn-random-pick" id="btnRandomPick" title="Choisir un texte aléatoirement">
-                <span class="random-dice-icon">🎲</span>
+                <span class="random-dice-icon classic-emoji">🎲</span>
                 <span>Aléatoire</span>
               </button>
             </div>
@@ -992,6 +1016,13 @@
       </div>
     </section>
 
+    <!-- Barre d'état fenêtre Windows 95 (visible uniquement dans le super-thème Antre 95) -->
+    <footer class="os95-only os95-statusbar" aria-hidden="true">
+      <div class="os95-status-pane os95-status-pane-main" id="os95StatusCount">Prêt</div>
+      <div class="os95-status-pane os95-status-pane-extra">Bibliothèque locale &amp; cloud</div>
+      <div class="os95-status-pane">Antre 95</div>
+    </footer>
+
   </div>
 
   <!-- =========================================================
@@ -1036,7 +1067,7 @@
     <div class="modal-container pdf-reader-modal">
       <div class="modal-header">
         <div class="reader-header-left">
-          <span style="font-size: 1.2rem;">📖</span>
+          <span class="classic-emoji" style="font-size: 1.2rem;">📖</span>
           <h3 class="reader-doc-title" id="readerTitle">Titre de l'écrit</h3>
         </div>
         <div class="reader-header-actions">
@@ -1086,7 +1117,7 @@
     <div class="modal-container interactive-fiction-modal" id="interactiveFictionContainer">
       <div class="modal-header interactive-fiction-header">
         <div class="reader-header-left">
-          <span class="interactive-header-icon" title="Fiction interactive">🧭</span>
+          <span class="interactive-header-icon classic-emoji" title="Fiction interactive">🧭</span>
           <div style="min-width: 0;">
             <h3 class="reader-doc-title" id="interactiveTitle">Titre de la fiction</h3>
             <span class="card-category-badge badge-interactive" style="font-size: 0.68rem; padding: 2px 8px; margin-top: 2px; display: inline-block;">Fiction interactive</span>
@@ -1116,22 +1147,22 @@
             </button>
             <div class="interactive-downloads-menu" id="interactiveDownloadsList">
               <button type="button" class="interactive-dl-item" id="interactiveDlHtmlBtn">
-                <span>🌐 Jeu autonome (.html)</span>
+                <span><span class="classic-emoji">🌐 </span>Jeu autonome (.html)</span>
               </button>
               <button type="button" class="interactive-dl-item" id="interactiveDlTweeBtn" style="display: none;">
-                <span>📜 Source Twine (.twee)</span>
+                <span><span class="classic-emoji">📜 </span>Source Twine (.twee)</span>
               </button>
               <button type="button" class="interactive-dl-item" id="interactiveDlZipBtn" style="display: none;">
-                <span>📦 Archive complète (.zip)</span>
+                <span><span class="classic-emoji">📦 </span>Archive complète (.zip)</span>
               </button>
               <button type="button" class="interactive-dl-item" id="interactiveDlMacBtn" style="display: none;">
-                <span>🍏 Application macOS (.dmg)</span>
+                <span><span class="classic-emoji">🍏 </span>Application macOS (.dmg)</span>
               </button>
               <button type="button" class="interactive-dl-item" id="interactiveDlWindowsBtn" style="display: none;">
-                <span>🪟 Application Windows (.exe)</span>
+                <span><span class="classic-emoji">🪟 </span>Application Windows (.exe)</span>
               </button>
               <button type="button" class="interactive-dl-item" id="interactiveDlAndroidBtn" style="display: none;">
-                <span>🤖 Application Android (.apk)</span>
+                <span><span class="classic-emoji">🤖 </span>Application Android (.apk)</span>
               </button>
             </div>
           </div>
@@ -1503,6 +1534,20 @@
       </div>
       <div class="modal-body">
         <div class="theme-gallery-grid" id="themeGalleryGrid">
+          <!-- Carte 0 : Antre 95 (Super-Thème par défaut) -->
+          <button type="button" class="theme-gallery-card" data-theme="os95">
+            <div class="theme-card-preview preview-os95">
+              <span class="preview-dot dot-os95"></span>
+            </div>
+            <div class="theme-card-info">
+              <div class="theme-card-header-row">
+                <span class="theme-card-title">Antre 95</span>
+                <span class="theme-card-badge">Défaut</span>
+              </div>
+              <p class="theme-card-desc">Super-thème rétro Windows 95 inspiré de PelfortOS : biseaux 3D, police W95FA et icônes pixel-art.</p>
+            </div>
+          </button>
+
           <!-- Carte 1 : Sombre -->
           <button type="button" class="theme-gallery-card" data-theme="dark">
             <div class="theme-card-preview preview-dark">
@@ -1511,7 +1556,7 @@
             <div class="theme-card-info">
               <div class="theme-card-header-row">
                 <span class="theme-card-title">Sombre</span>
-                <span class="theme-card-badge">Défaut</span>
+                <span class="theme-card-badge">Classique</span>
               </div>
               <p class="theme-card-desc">Fond anthracite feutré et contrastes doux. Reposant pour les yeux.</p>
             </div>

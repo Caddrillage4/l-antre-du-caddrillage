@@ -79,7 +79,13 @@ fi
 echo "5. Intégration des fichiers web et bibliothèques hors-ligne..."
 cp index.html "$APP_DIR/Contents/Resources/"
 cp style.css "$APP_DIR/Contents/Resources/"
+cp theme-os95.css "$APP_DIR/Contents/Resources/"
 cp app.js "$APP_DIR/Contents/Resources/"
+
+# Copie des assets du super-thème OS 95 (police W95FA et icônes pixel-art)
+if [ -d "os95" ]; then
+    cp -R os95 "$APP_DIR/Contents/Resources/"
+fi
 
 # Copie des bibliothèques locales
 if [ -d "libs" ]; then

@@ -1,23 +1,25 @@
 [
   {
     "id": "1793364349676",
-    "title": "Projet Pelfort (Démo)",
+    "title": "Milles et une raisons de ne jamais écrire",
     "category": "fiction-interactive",
-    "summary": "Démo de ma première fiction interactive (Travaux en cours) \nVersion : 0.4",
+    "summary": "Version 0.4",
     "poetryText": "",
     "tags": [
       "Méta",
-      "Fiction Interactive"
+      "Fiction Interactive",
+      "Absurde",
+      "Humour"
     ],
-    "displayDate": "Octobre 2026",
+    "displayDate": "Novembre 2026",
     "pageCount": null,
     "wordCount": 185000,
-    "readingTime": "?",
+    "readingTime": "1h30 à 4h",
     "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1793364349676_1794053084150.zip",
     "pdfFileName": "Projet Delfort.html",
     "pdfFileSize": "59.5 Mo",
     "createdAt": 1793364349676,
-    "updatedAt": 1795785359647,
+    "updatedAt": 1795942782064,
     "appReleases": {
       "macUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_macOS_Apple_Silicon.dmg",
       "macIntelUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_macOS_Intel.dmg",
@@ -1018,13 +1020,13 @@
     ],
     "displayDate": "Avril 2026",
     "pageCount": 25,
-    "wordCount": 8657,
-    "readingTime": "~44 min",
-    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791904625451_1791904625451.pdf",
-    "pdfFileName": "le narrateur incarné.pdf",
-    "pdfFileSize": "195.9 Ko",
+    "wordCount": 8250,
+    "readingTime": "~32 min",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791904625451_1796204134803.pdf",
+    "pdfFileName": "Le-narrateur-incarné.pdf",
+    "pdfFileSize": "216.7 Ko",
     "createdAt": 1791904625451,
-    "updatedAt": 1791904625451
+    "updatedAt": 1796204149119
   },
   {
     "id": "1791902266299",

@@ -870,10 +870,12 @@ async function dbDeleteComment(id) {
 // (White, Dark, Galaxy, OLED, XP, Caddri, Forêt, Parchemin, Matrix, Backroom)
 // =========================================================
 
-const THEMES_LIST = ['white', 'dark', 'galaxy', 'oled', 'xp', 'caddri', 'forest', 'parchemin', 'matrix', 'backroom', 'halloween', 'noel'];
-const THEMES_PRESETS = ['white', 'dark', 'galaxy'];
+const DEFAULT_THEME_NAME = 'os95';
+const THEMES_LIST = ['os95', 'white', 'dark', 'galaxy', 'oled', 'xp', 'caddri', 'forest', 'parchemin', 'matrix', 'backroom', 'halloween', 'noel'];
+const THEMES_PRESETS = ['os95', 'white', 'dark', 'galaxy'];
 
 const THEMES_NAMES = {
+  'os95': 'Antre 95',
   'white': 'Clair',
   'dark': 'Sombre',
   'galaxy': 'Galaxie',
@@ -889,9 +891,17 @@ const THEMES_NAMES = {
 };
 
 const DEFAULT_THEMES_METADATA = {
+  os95: {
+    title: 'Antre 95',
+    badge: 'Défaut',
+    desc: 'Super-thème rétro Windows 95 inspiré de PelfortOS : biseaux 3D, police W95FA et icônes pixel-art.',
+    previewType: 'dot',
+    previewDotClass: 'dot-os95',
+    previewBg: '#008080'
+  },
   dark: {
     title: 'Sombre',
-    badge: 'Défaut',
+    badge: 'Classique',
     desc: 'Fond anthracite feutré et contrastes doux. Reposant pour les yeux.',
     previewType: 'dot',
     previewDotClass: 'dot-dark',
@@ -1447,14 +1457,24 @@ function initAdminBuildsHandlers() {
   }
 }
 
-let currentTheme = localStorage.getItem('caddrillage_theme') || 'white';
+let currentTheme = localStorage.getItem('caddrillage_theme') || DEFAULT_THEME_NAME;
 let matrixObserver = null;
 const MATRIX_CHARS = '0123456789ABCDEFｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ#%*@&<>~';
 
 function initTheme() {
   applyThemesMetadata();
-  const savedTheme = localStorage.getItem('caddrillage_theme') || 'white';
-  applyTheme(savedTheme, false);
+
+  // Migration douce unique vers le nouveau super-thème par défaut (Antre 95)
+  // Tout choix manuel effectué ensuite via le dock est conservé.
+  let savedTheme = localStorage.getItem('caddrillage_theme');
+  if (!localStorage.getItem('caddrillage_os95_default_v1')) {
+    if (!savedTheme || savedTheme === 'white') {
+      savedTheme = DEFAULT_THEME_NAME;
+      localStorage.setItem('caddrillage_theme', DEFAULT_THEME_NAME);
+    }
+    localStorage.setItem('caddrillage_os95_default_v1', '1');
+  }
+  applyTheme(savedTheme || DEFAULT_THEME_NAME, false);
 
   // 1. Boutons du dock latéral
   const themeButtons = document.querySelectorAll('#themeDock .theme-btn[data-theme]');
@@ -1582,12 +1602,13 @@ function initMobileLongPressOnDock() {
 
 function applyTheme(themeName, showToastFeedback = false) {
   if (!THEMES_LIST.includes(themeName)) {
-    themeName = 'white';
+    themeName = DEFAULT_THEME_NAME;
   }
 
   const prevTheme = currentTheme;
   currentTheme = themeName;
-  document.body.className = `theme-${themeName}`;
+  const wasDisabledMode = document.body.classList.contains('site-disabled-mode');
+  document.body.className = `theme-${themeName}${wasDisabledMode ? ' site-disabled-mode' : ''}`;
   localStorage.setItem('caddrillage_theme', themeName);
 
   // Mise à jour de l'état des boutons du dock
@@ -2911,6 +2932,12 @@ async function refreshShowcase() {
       return;
     }
 
+    const os95StatusEl = document.getElementById('os95StatusCount');
+    if (os95StatusEl) {
+      const n = filtered.length;
+      os95StatusEl.textContent = `${n} écrit${n > 1 ? 's' : ''} affiché${n > 1 ? 's' : ''}`;
+    }
+
     writingsContainer.innerHTML = filtered.map(w => renderWritingCard(w)).join('');
 
     filtered.forEach(w => {
@@ -3378,7 +3405,7 @@ function renderWritingCard(writing) {
         <div class="card-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
-            ${isFav ? `<span class="writing-badge-favorite">⭐ ${escapeHtml(favBadgeText)}</span>` : ''}
+            ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
           </div>
           <span class="card-date">${formattedDate}</span>
         </div>
@@ -3449,8 +3476,8 @@ function renderWritingCard(writing) {
       <article class="writing-card interactive-fiction-card ${isFav ? 'is-favorite-card' : ''}" id="card-${writing.id}">
         <div class="card-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="card-category-badge badge-interactive">🧭 ${escapeHtml(categoryLabel)}</span>
-            ${isFav ? `<span class="writing-badge-favorite">⭐ ${escapeHtml(favBadgeText)}</span>` : ''}
+            <span class="card-category-badge badge-interactive"><span class="classic-emoji">🧭 </span>${escapeHtml(categoryLabel)}</span>
+            ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
           </div>
           <span class="card-date">${formattedDate}</span>
         </div>
@@ -3530,28 +3557,28 @@ function renderWritingCard(writing) {
           </div>
           <div class="card-apps-buttons-row">
             ${apps.macUrl ? `
-              <a href="${escapeHtml(apps.macUrl)}" target="_blank" download class="btn-app-platform" title="Télécharger pour macOS (Apple Silicon M1-M4)">
-                <span>🍏</span> macOS (.dmg)
+              <a href="${escapeHtml(apps.macUrl)}" target="_blank" download class="btn-app-platform" data-platform="mac" title="Télécharger pour macOS (Apple Silicon M1-M4)">
+                <span class="classic-emoji">🍏</span> macOS (.dmg)
               </a>
             ` : ''}
             ${apps.macIntelUrl ? `
-              <a href="${escapeHtml(apps.macIntelUrl)}" target="_blank" download class="btn-app-platform" title="Télécharger pour macOS (Intel)">
-                <span>🍏</span> macOS (Intel)
+              <a href="${escapeHtml(apps.macIntelUrl)}" target="_blank" download class="btn-app-platform" data-platform="mac" title="Télécharger pour macOS (Intel)">
+                <span class="classic-emoji">🍏</span> macOS (Intel)
               </a>
             ` : ''}
             ${apps.windowsUrl ? `
-              <a href="${escapeHtml(apps.windowsUrl)}" target="_blank" download class="btn-app-platform" title="Télécharger pour Windows (Installateur)">
-                <span>🪟</span> Windows (.exe)
+              <a href="${escapeHtml(apps.windowsUrl)}" target="_blank" download class="btn-app-platform" data-platform="windows" title="Télécharger pour Windows (Installateur)">
+                <span class="classic-emoji">🪟</span> Windows (.exe)
               </a>
             ` : ''}
             ${apps.windowsPortableUrl ? `
-              <a href="${escapeHtml(apps.windowsPortableUrl)}" target="_blank" download class="btn-app-platform" title="Télécharger pour Windows (Version Portable)">
-                <span>🪟</span> Windows (Portable)
+              <a href="${escapeHtml(apps.windowsPortableUrl)}" target="_blank" download class="btn-app-platform" data-platform="windows" title="Télécharger pour Windows (Version Portable)">
+                <span class="classic-emoji">🪟</span> Windows (Portable)
               </a>
             ` : ''}
             ${apps.androidUrl ? `
-              <a href="${escapeHtml(apps.androidUrl)}" target="_blank" download class="btn-app-platform" title="Télécharger pour Android (APK)">
-                <span>🤖</span> Android (.apk)
+              <a href="${escapeHtml(apps.androidUrl)}" target="_blank" download class="btn-app-platform" data-platform="android" title="Télécharger pour Android (APK)">
+                <span class="classic-emoji">🤖</span> Android (.apk)
               </a>
             ` : ''}
           </div>
@@ -3586,7 +3613,7 @@ function renderWritingCard(writing) {
       <div class="card-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
-          ${isFav ? `<span class="writing-badge-favorite">⭐ ${escapeHtml(favBadgeText)}</span>` : ''}
+          ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
         </div>
         <span class="card-date">${formattedDate}</span>
       </div>
@@ -6887,9 +6914,11 @@ function applySiteIdentity() {
 
   const titleEl = document.getElementById('siteTitleHeading');
   const taglineEl = document.getElementById('siteTaglinePara');
+  const os95WinTitle = document.getElementById('os95WindowTitleText');
 
   if (titleEl) titleEl.textContent = title;
   if (taglineEl) taglineEl.textContent = tagline;
+  if (os95WinTitle) os95WinTitle.textContent = `${title} — Explorateur d'écrits`;
 
   // Mise à jour du titre dans l'onglet du navigateur
   document.title = `${title} — Portfolio littéraire`;
