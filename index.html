@@ -25,13 +25,9 @@
   <canvas id="halloweenCanvas" class="halloween-canvas" aria-hidden="true"></canvas>
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
-  <!-- Barre flottante latérale pour choisir le fond (OS 95 / Clair / Sombre / Galaxie / +) -->
+  <!-- Barre flottante latérale pour choisir le fond (Clair / Sombre / Galaxie / +) -->
   <aside class="theme-dock" id="themeDock" aria-label="Sélecteur de fond">
     <span class="theme-dock-label">Fond</span>
-    <button type="button" class="theme-btn active" data-theme="os95" title="Super-thème Antre 95 (Rétro OS)" aria-pressed="true">
-      <span class="theme-preview-dot dot-os95"></span>
-      <span class="theme-btn-title">OS 95</span>
-    </button>
     <button type="button" class="theme-btn" data-theme="white" title="Fond Clair" aria-pressed="false">
       <span class="theme-preview-dot dot-white"></span>
       <span class="theme-btn-title">Clair</span>
@@ -44,7 +40,7 @@
       <span class="theme-preview-dot dot-galaxy"></span>
       <span class="theme-btn-title">Galaxie</span>
     </button>
-    <!-- Bouton + qui n'apparaît qu'au survol de la souris sur PC (et par appui long sur smartphone) -->
+    <!-- Bouton + qui ouvre la galerie de tous les thèmes (dont Antre 95) -->
     <button type="button" class="theme-btn theme-btn-more" id="btnOpenThemeGallery" title="Tous les thèmes & ambiances (+)" aria-label="Ouvrir la galerie des thèmes">
       <span class="theme-more-icon">+</span>
       <span class="theme-btn-title">Plus</span>
@@ -628,6 +624,27 @@
                   <div class="form-hint">Mot ou message affiché sur le badge étoile ⭐ de vos écrits mis en avant (ex: « Favori », « Sélection de l'auteur », « Coup de cœur », « Recommandé »...).</div>
                 </div>
 
+                <!-- 2c. Thème par défaut pour les nouveaux visiteurs -->
+                <div class="form-group" style="margin-top: 18px;">
+                  <label class="form-label" for="adminDefaultThemeSelect">Thème par défaut pour les nouveaux arrivants</label>
+                  <select id="adminDefaultThemeSelect" class="form-select">
+                    <option value="os95">Antre 95 (Super-thème rétro OS)</option>
+                    <option value="white">Clair</option>
+                    <option value="dark">Sombre</option>
+                    <option value="galaxy">Galaxie</option>
+                    <option value="oled">OLED</option>
+                    <option value="xp">XP</option>
+                    <option value="caddri">Caddri</option>
+                    <option value="forest">Forêt</option>
+                    <option value="parchemin">Parchemin</option>
+                    <option value="matrix">Matrix</option>
+                    <option value="backroom">Backroom</option>
+                    <option value="halloween">Halloween 2026</option>
+                    <option value="noel">Noël 2026</option>
+                  </select>
+                  <div class="form-hint">Ce thème est appliqué automatiquement à tous les visiteurs qui découvrent le site pour la première fois (ils peuvent ensuite changer d'ambiance librement via le dock).</div>
+                </div>
+
                 <!-- 3. Note À propos -->
                 <div class="form-group" style="margin-top: 22px;">
                   <label class="form-label" for="adminAboutInput">Texte de la section « À propos »</label>
@@ -1096,8 +1113,55 @@
           <button type="button" class="btn-close-modal" id="btnCloseReaderModal" aria-label="Fermer le lecteur">&times;</button>
         </div>
       </div>
-      <div class="pdf-viewer-frame-container">
+      <!-- Barre de navigation de pages & zoom (lecteur PDF.js avec suivi de page) -->
+      <div class="pdf-reader-toolbar" id="pdfReaderToolbar" style="display: none;">
+        <div class="pdf-toolbar-group">
+          <button type="button" class="btn-secondary pdf-tb-btn" id="pdfPrevPageBtn" title="Page précédente" aria-label="Page précédente">◀</button>
+          <div class="pdf-page-indicator">
+            <span>Page</span>
+            <input type="number" id="pdfCurrentPageInput" class="pdf-page-input" min="1" value="1" aria-label="Numéro de page">
+            <span>/ <span id="pdfTotalPagesLabel">—</span></span>
+          </div>
+          <button type="button" class="btn-secondary pdf-tb-btn" id="pdfNextPageBtn" title="Page suivante" aria-label="Page suivante">▶</button>
+        </div>
+
+        <div class="pdf-toolbar-group">
+          <button type="button" class="btn-secondary pdf-tb-btn" id="pdfZoomOutBtn" title="Zoom arrière" aria-label="Zoom arrière">−</button>
+          <span class="pdf-zoom-label" id="pdfZoomLabel">100%</span>
+          <button type="button" class="btn-secondary pdf-tb-btn" id="pdfZoomInBtn" title="Zoom avant" aria-label="Zoom avant">+</button>
+        </div>
+
+        <div class="pdf-toolbar-status" id="pdfProgressSavedHint" aria-live="polite"></div>
+      </div>
+
+      <div class="pdf-viewer-frame-container" style="position: relative;">
+        <!-- Lecteur PDF.js multi-pages avec mémorisation automatique de la page -->
+        <div id="pdfJsReaderViewport" class="pdfjs-reader-viewport" style="display: none;">
+          <div id="pdfJsLoading" class="pdfjs-loading">Chargement du document...</div>
+          <div id="pdfJsPagesContainer" class="pdfjs-pages-container"></div>
+        </div>
+
+        <!-- Fallback iframe natif si PDF.js indisponible -->
         <iframe id="pdfViewerFrame" class="pdf-viewer-frame" title="Lecteur de document PDF"></iframe>
+
+        <!-- Popup de reprise de lecture (si le lecteur s'était arrêté après la page 1) -->
+        <div class="pdf-resume-overlay" id="pdfResumeOverlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="pdfResumeTitle">
+          <div class="pdf-resume-dialog">
+            <div class="pdf-resume-header">
+              <h4 id="pdfResumeTitle">Reprendre la lecture ?</h4>
+            </div>
+            <div class="pdf-resume-body">
+              <p id="pdfResumeMessage">
+                Vous vous êtes arrêté à la <strong>page <span id="pdfResumePageNum">1</span></strong><span id="pdfResumeTotalSpan"></span> lors de votre dernière lecture.
+              </p>
+              <p class="pdf-resume-sub">Souhaitez-vous reprendre directement à cet endroit ?</p>
+            </div>
+            <div class="pdf-resume-actions">
+              <button type="button" class="btn-secondary" id="btnPdfResumeRestart">Recommencer page 1</button>
+              <button type="button" class="btn-primary" id="btnPdfResumeContinue">Reprendre à la page <span id="pdfResumeBtnPage">1</span></button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="pdf-mobile-fallback">
         <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">

@@ -871,8 +871,47 @@ async function dbDeleteComment(id) {
 // =========================================================
 
 const DEFAULT_THEME_NAME = 'os95';
+const SITE_DEFAULT_THEME_STORAGE_KEY = 'caddrillage_site_default_theme';
+const USER_THEME_CHOSEN_KEY = 'caddrillage_theme_user_chosen';
 const THEMES_LIST = ['os95', 'white', 'dark', 'galaxy', 'oled', 'xp', 'caddri', 'forest', 'parchemin', 'matrix', 'backroom', 'halloween', 'noel'];
-const THEMES_PRESETS = ['os95', 'white', 'dark', 'galaxy'];
+const THEMES_PRESETS = ['white', 'dark', 'galaxy'];
+
+function getSiteDefaultTheme() {
+  const saved = localStorage.getItem(SITE_DEFAULT_THEME_STORAGE_KEY);
+  return (saved && THEMES_LIST.includes(saved)) ? saved : DEFAULT_THEME_NAME;
+}
+
+function updateDefaultThemeBadgesUI() {
+  const defTheme = getSiteDefaultTheme();
+  const selectEl = document.getElementById('adminDefaultThemeSelect');
+  if (selectEl && document.activeElement !== selectEl) {
+    selectEl.value = defTheme;
+  }
+  const galleryCards = document.querySelectorAll('.theme-gallery-card');
+  galleryCards.forEach(card => {
+    const key = card.getAttribute('data-theme');
+    const badgeEl = card.querySelector('.theme-card-badge');
+    const headerRow = card.querySelector('.theme-card-header-row');
+    if (key === defTheme) {
+      if (badgeEl) {
+        badgeEl.textContent = 'Défaut';
+      } else if (headerRow) {
+        const span = document.createElement('span');
+        span.className = 'theme-card-badge';
+        span.textContent = 'Défaut';
+        headerRow.appendChild(span);
+      }
+    } else if (badgeEl && badgeEl.textContent === 'Défaut') {
+      const meta = (typeof getThemeMetadata === 'function') ? getThemeMetadata(key) : DEFAULT_THEMES_METADATA[key];
+      const fallbackBadge = (meta && meta.badge && meta.badge !== 'Défaut') ? meta.badge : '';
+      if (fallbackBadge) {
+        badgeEl.textContent = fallbackBadge;
+      } else {
+        badgeEl.remove();
+      }
+    }
+  });
+}
 
 const THEMES_NAMES = {
   'os95': 'Antre 95',
@@ -1464,17 +1503,16 @@ const MATRIX_CHARS = '0123456789ABCDEFｦｱｳｴｵｶｷｹｺｻｼｽｾｿ
 function initTheme() {
   applyThemesMetadata();
 
-  // Migration douce unique vers le nouveau super-thème par défaut (Antre 95)
-  // Tout choix manuel effectué ensuite via le dock est conservé.
-  let savedTheme = localStorage.getItem('caddrillage_theme');
-  if (!localStorage.getItem('caddrillage_os95_default_v1')) {
-    if (!savedTheme || savedTheme === 'white') {
-      savedTheme = DEFAULT_THEME_NAME;
-      localStorage.setItem('caddrillage_theme', DEFAULT_THEME_NAME);
-    }
-    localStorage.setItem('caddrillage_os95_default_v1', '1');
-  }
-  applyTheme(savedTheme || DEFAULT_THEME_NAME, false);
+  // Si le visiteur a déjà choisi manuellement un thème, on respecte son choix.
+  // Sinon, on applique le thème par défaut configuré par l'auteur pour les nouveaux arrivants.
+  const hasManualChoice = localStorage.getItem(USER_THEME_CHOSEN_KEY) === 'true';
+  const savedTheme = localStorage.getItem('caddrillage_theme');
+  const initialTheme = (hasManualChoice && savedTheme && THEMES_LIST.includes(savedTheme))
+    ? savedTheme
+    : getSiteDefaultTheme();
+
+  applyTheme(initialTheme, false, false);
+  updateDefaultThemeBadgesUI();
 
   // 1. Boutons du dock latéral
   const themeButtons = document.querySelectorAll('#themeDock .theme-btn[data-theme]');
@@ -1486,7 +1524,7 @@ function initTheme() {
         return;
       }
       const targetTheme = btn.getAttribute('data-theme');
-      applyTheme(targetTheme, true);
+      applyTheme(targetTheme, true, true);
     });
   });
 
@@ -1518,7 +1556,7 @@ function initTheme() {
   galleryCards.forEach(card => {
     card.addEventListener('click', () => {
       const targetTheme = card.getAttribute('data-theme');
-      applyTheme(targetTheme, true);
+      applyTheme(targetTheme, true, true);
       setTimeout(() => {
         closeThemeGalleryModal();
       }, 240);
@@ -1600,9 +1638,9 @@ function initMobileLongPressOnDock() {
   });
 }
 
-function applyTheme(themeName, showToastFeedback = false) {
+function applyTheme(themeName, showToastFeedback = false, isUserChoice = false) {
   if (!THEMES_LIST.includes(themeName)) {
-    themeName = DEFAULT_THEME_NAME;
+    themeName = getSiteDefaultTheme();
   }
 
   const prevTheme = currentTheme;
@@ -1610,6 +1648,9 @@ function applyTheme(themeName, showToastFeedback = false) {
   const wasDisabledMode = document.body.classList.contains('site-disabled-mode');
   document.body.className = `theme-${themeName}${wasDisabledMode ? ' site-disabled-mode' : ''}`;
   localStorage.setItem('caddrillage_theme', themeName);
+  if (isUserChoice) {
+    localStorage.setItem(USER_THEME_CHOSEN_KEY, 'true');
+  }
 
   // Mise à jour de l'état des boutons du dock
   const themeButtons = document.querySelectorAll('#themeDock .theme-btn[data-theme]');
@@ -3654,16 +3695,445 @@ function renderWritingCard(writing) {
 }
 
 // =========================================================
-// 6. GESTION DES DOCUMENTS PDF (LECTEUR & TÉLÉCHARGEMENT)
+// 6. GESTION DES DOCUMENTS PDF (LECTEUR PDF.JS + REPRISE DE LECTURE)
 // =========================================================
+const READING_PROGRESS_STORAGE_KEY = 'caddrillage_reading_progress';
+
+let pdfReaderState = {
+  writing: null,
+  pdfDoc: null,
+  totalPages: 0,
+  currentPage: 1,
+  zoom: 1.0,
+  baseWidth: 760,
+  renderedPages: new Set(),
+  renderingPages: new Set(),
+  resumePromptActive: false,
+  scrollRaf: null,
+  sessionToken: 0,
+  toolbarBound: false
+};
+
+function getAllReadingProgress() {
+  try {
+    const raw = localStorage.getItem(READING_PROGRESS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function getReadingProgress(writingId) {
+  if (!writingId) return null;
+  const all = getAllReadingProgress();
+  const entry = all[String(writingId)];
+  if (!entry || !entry.page) return null;
+  return entry;
+}
+
+function saveReadingProgress(writingId, page, totalPages) {
+  if (!writingId) return;
+  const numPage = parseInt(page, 10);
+  if (!numPage || numPage < 1) return;
+  const all = getAllReadingProgress();
+  if (numPage <= 1) {
+    delete all[String(writingId)];
+  } else {
+    all[String(writingId)] = {
+      page: numPage,
+      totalPages: totalPages || 0,
+      updatedAt: Date.now()
+    };
+  }
+  try {
+    localStorage.setItem(READING_PROGRESS_STORAGE_KEY, JSON.stringify(all));
+  } catch (e) {}
+
+  const hintEl = document.getElementById('pdfProgressSavedHint');
+  if (hintEl) {
+    hintEl.textContent = numPage > 1 ? `Marque-page enregistré : page ${numPage}` : '';
+  }
+}
+
+function bindPdfReaderToolbarOnce() {
+  if (pdfReaderState.toolbarBound) return;
+  pdfReaderState.toolbarBound = true;
+
+  const prevBtn = document.getElementById('pdfPrevPageBtn');
+  const nextBtn = document.getElementById('pdfNextPageBtn');
+  const pageInput = document.getElementById('pdfCurrentPageInput');
+  const zoomOutBtn = document.getElementById('pdfZoomOutBtn');
+  const zoomInBtn = document.getElementById('pdfZoomInBtn');
+  const viewportEl = document.getElementById('pdfJsReaderViewport');
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (pdfReaderState.currentPage > 1) {
+        scrollToPdfPage(pdfReaderState.currentPage - 1, true);
+      }
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (pdfReaderState.currentPage < pdfReaderState.totalPages) {
+        scrollToPdfPage(pdfReaderState.currentPage + 1, true);
+      }
+    });
+  }
+
+  if (pageInput) {
+    pageInput.addEventListener('change', () => {
+      const target = Math.max(1, Math.min(pdfReaderState.totalPages || 1, parseInt(pageInput.value, 10) || 1));
+      pageInput.value = target;
+      scrollToPdfPage(target, false);
+    });
+  }
+
+  if (zoomOutBtn) {
+    zoomOutBtn.addEventListener('click', () => {
+      setPdfReaderZoom(Math.max(0.6, Math.round((pdfReaderState.zoom - 0.15) * 100) / 100));
+    });
+  }
+
+  if (zoomInBtn) {
+    zoomInBtn.addEventListener('click', () => {
+      setPdfReaderZoom(Math.min(2.0, Math.round((pdfReaderState.zoom + 0.15) * 100) / 100));
+    });
+  }
+
+  if (viewportEl) {
+    viewportEl.addEventListener('scroll', () => {
+      if (pdfReaderState.scrollRaf) return;
+      pdfReaderState.scrollRaf = requestAnimationFrame(() => {
+        pdfReaderState.scrollRaf = null;
+        handlePdfViewportScroll();
+      });
+    }, { passive: true });
+  }
+}
+
+function updatePdfPageUI(pageNum) {
+  pdfReaderState.currentPage = pageNum;
+  const pageInput = document.getElementById('pdfCurrentPageInput');
+  if (pageInput && document.activeElement !== pageInput) {
+    pageInput.value = pageNum;
+  }
+  const prevBtn = document.getElementById('pdfPrevPageBtn');
+  const nextBtn = document.getElementById('pdfNextPageBtn');
+  if (prevBtn) prevBtn.disabled = pageNum <= 1;
+  if (nextBtn) nextBtn.disabled = pageNum >= pdfReaderState.totalPages;
+
+  if (pdfReaderState.writing && !pdfReaderState.resumePromptActive) {
+    saveReadingProgress(pdfReaderState.writing.id, pageNum, pdfReaderState.totalPages);
+  }
+}
+
+function handlePdfViewportScroll() {
+  const viewportEl = document.getElementById('pdfJsReaderViewport');
+  const pagesContainer = document.getElementById('pdfJsPagesContainer');
+  if (!viewportEl || !pagesContainer || !pdfReaderState.pdfDoc) return;
+
+  const slots = pagesContainer.querySelectorAll('.pdfjs-page-slot');
+  if (!slots.length) return;
+
+  const vpRect = viewportEl.getBoundingClientRect();
+  const focusY = vpRect.top + vpRect.height * 0.35;
+
+  let bestPage = pdfReaderState.currentPage;
+  let bestDist = Infinity;
+
+  slots.forEach(slot => {
+    const r = slot.getBoundingClientRect();
+    const pageNum = parseInt(slot.dataset.page, 10);
+    const center = (r.top + r.bottom) / 2;
+    const dist = Math.abs(center - focusY);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestPage = pageNum;
+    }
+  });
+
+  if (bestPage !== pdfReaderState.currentPage) {
+    updatePdfPageUI(bestPage);
+  }
+  ensureNearbyPdfPagesRendered(bestPage);
+}
+
+function scrollToPdfPage(pageNum, smooth = false) {
+  const viewportEl = document.getElementById('pdfJsReaderViewport');
+  const pagesContainer = document.getElementById('pdfJsPagesContainer');
+  if (!viewportEl || !pagesContainer) return;
+
+  const clamped = Math.max(1, Math.min(pdfReaderState.totalPages || 1, pageNum));
+  const targetSlot = pagesContainer.querySelector(`.pdfjs-page-slot[data-page="${clamped}"]`);
+  if (targetSlot) {
+    const topPos = Math.max(0, targetSlot.offsetTop - 14);
+    viewportEl.scrollTo({ top: topPos, behavior: smooth ? 'smooth' : 'auto' });
+  }
+  updatePdfPageUI(clamped);
+  ensureNearbyPdfPagesRendered(clamped);
+}
+
+async function ensureNearbyPdfPagesRendered(centerPage) {
+  if (!pdfReaderState.pdfDoc) return;
+  const token = pdfReaderState.sessionToken;
+  const total = pdfReaderState.totalPages;
+  const toRender = [centerPage, centerPage + 1, centerPage - 1, centerPage + 2]
+    .filter(p => p >= 1 && p <= total);
+
+  for (const p of toRender) {
+    if (token !== pdfReaderState.sessionToken) return;
+    await renderSinglePdfPage(p, token);
+  }
+}
+
+async function renderSinglePdfPage(pageNum, token) {
+  if (!pdfReaderState.pdfDoc || token !== pdfReaderState.sessionToken) return;
+  if (pdfReaderState.renderedPages.has(pageNum) || pdfReaderState.renderingPages.has(pageNum)) return;
+
+  const pagesContainer = document.getElementById('pdfJsPagesContainer');
+  if (!pagesContainer) return;
+  const slot = pagesContainer.querySelector(`.pdfjs-page-slot[data-page="${pageNum}"]`);
+  if (!slot) return;
+
+  pdfReaderState.renderingPages.add(pageNum);
+  try {
+    const page = await pdfReaderState.pdfDoc.getPage(pageNum);
+    if (token !== pdfReaderState.sessionToken) return;
+
+    const unscaledVp = page.getViewport({ scale: 1 });
+    const targetCssWidth = Math.max(240, pdfReaderState.baseWidth * pdfReaderState.zoom);
+    const scale = targetCssWidth / unscaledVp.width;
+    const cssVp = page.getViewport({ scale });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const renderVp = page.getViewport({ scale: scale * dpr });
+
+    slot.style.width = `${Math.round(cssVp.width)}px`;
+    slot.style.height = `${Math.round(cssVp.height)}px`;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(renderVp.width);
+    canvas.height = Math.round(renderVp.height);
+    const ctx = canvas.getContext('2d');
+
+    await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+    if (token !== pdfReaderState.sessionToken) return;
+
+    slot.innerHTML = '';
+    slot.appendChild(canvas);
+    const badge = document.createElement('span');
+    badge.className = 'pdfjs-page-badge';
+    badge.textContent = `${pageNum} / ${pdfReaderState.totalPages}`;
+    slot.appendChild(badge);
+
+    pdfReaderState.renderedPages.add(pageNum);
+  } catch (err) {
+    console.warn(`Erreur rendu page PDF ${pageNum}:`, err);
+  } finally {
+    pdfReaderState.renderingPages.delete(pageNum);
+  }
+}
+
+async function setPdfReaderZoom(newZoom) {
+  if (!pdfReaderState.pdfDoc) return;
+  const keepPage = pdfReaderState.currentPage;
+  pdfReaderState.zoom = newZoom;
+  const zoomLabel = document.getElementById('pdfZoomLabel');
+  if (zoomLabel) zoomLabel.textContent = `${Math.round(newZoom * 100)}%`;
+
+  pdfReaderState.renderedPages.clear();
+  pdfReaderState.renderingPages.clear();
+
+  try {
+    const firstPage = await pdfReaderState.pdfDoc.getPage(1);
+    const unscaledVp = firstPage.getViewport({ scale: 1 });
+    const targetCssWidth = Math.max(240, pdfReaderState.baseWidth * pdfReaderState.zoom);
+    const targetCssHeight = Math.round((unscaledVp.height / unscaledVp.width) * targetCssWidth);
+
+    const pagesContainer = document.getElementById('pdfJsPagesContainer');
+    if (pagesContainer) {
+      pagesContainer.querySelectorAll('.pdfjs-page-slot').forEach(slot => {
+        slot.style.width = `${Math.round(targetCssWidth)}px`;
+        slot.style.height = `${targetCssHeight}px`;
+        slot.innerHTML = `<span class="pdfjs-page-placeholder">Page ${slot.dataset.page}...</span>`;
+      });
+    }
+    scrollToPdfPage(keepPage, false);
+  } catch (e) {}
+}
+
+function showPdfResumePopup(savedPage, totalPages) {
+  const overlay = document.getElementById('pdfResumeOverlay');
+  const pageNumEl = document.getElementById('pdfResumePageNum');
+  const totalSpan = document.getElementById('pdfResumeTotalSpan');
+  const btnPageEl = document.getElementById('pdfResumeBtnPage');
+  const btnContinue = document.getElementById('btnPdfResumeContinue');
+  const btnRestart = document.getElementById('btnPdfResumeRestart');
+
+  if (!overlay) return;
+
+  pdfReaderState.resumePromptActive = true;
+  if (pageNumEl) pageNumEl.textContent = String(savedPage);
+  if (totalSpan) totalSpan.textContent = totalPages ? ` sur ${totalPages}` : '';
+  if (btnPageEl) btnPageEl.textContent = String(savedPage);
+
+  overlay.style.display = 'flex';
+
+  if (btnContinue) {
+    btnContinue.onclick = () => {
+      overlay.style.display = 'none';
+      pdfReaderState.resumePromptActive = false;
+      scrollToPdfPage(savedPage, false);
+    };
+  }
+
+  if (btnRestart) {
+    btnRestart.onclick = () => {
+      overlay.style.display = 'none';
+      pdfReaderState.resumePromptActive = false;
+      if (pdfReaderState.writing) {
+        saveReadingProgress(pdfReaderState.writing.id, 1, totalPages);
+      }
+      scrollToPdfPage(1, false);
+    };
+  }
+}
+
+async function loadPdfWithPdfJs(writing, pdfSrc, token) {
+  const toolbar = document.getElementById('pdfReaderToolbar');
+  const viewportEl = document.getElementById('pdfJsReaderViewport');
+  const loadingEl = document.getElementById('pdfJsLoading');
+  const pagesContainer = document.getElementById('pdfJsPagesContainer');
+  const iframe = document.getElementById('pdfViewerFrame');
+  const totalLabel = document.getElementById('pdfTotalPagesLabel');
+  const pageInput = document.getElementById('pdfCurrentPageInput');
+  const zoomLabel = document.getElementById('pdfZoomLabel');
+  const hintEl = document.getElementById('pdfProgressSavedHint');
+
+  if (!window.pdfjsLib || !viewportEl || !pagesContainer) {
+    if (toolbar) toolbar.style.display = 'none';
+    if (viewportEl) viewportEl.style.display = 'none';
+    if (iframe) {
+      iframe.style.display = 'block';
+      iframe.src = pdfSrc;
+    }
+    return;
+  }
+
+  // Affichage immédiat du lecteur PDF.js
+  if (iframe) {
+    iframe.style.display = 'none';
+    iframe.src = 'about:blank';
+  }
+  if (toolbar) toolbar.style.display = 'flex';
+  viewportEl.style.display = 'block';
+  viewportEl.scrollTop = 0;
+  pagesContainer.innerHTML = '';
+  if (loadingEl) {
+    loadingEl.style.display = 'block';
+    loadingEl.textContent = 'Chargement du document...';
+  }
+  if (totalLabel) totalLabel.textContent = '—';
+  if (pageInput) pageInput.value = '1';
+  if (zoomLabel) zoomLabel.textContent = '100%';
+  if (hintEl) hintEl.textContent = '';
+
+  try {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = navigator.onLine
+      ? 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+      : 'libs/pdf.worker.min.js';
+
+    let loadingTask;
+    if (writing.pdfBlob) {
+      const buf = await writing.pdfBlob.arrayBuffer();
+      loadingTask = window.pdfjsLib.getDocument({ data: buf });
+    } else {
+      loadingTask = window.pdfjsLib.getDocument({ url: pdfSrc, withCredentials: false });
+    }
+
+    const pdfDoc = await loadingTask.promise;
+    if (token !== pdfReaderState.sessionToken) {
+      try { pdfDoc.destroy(); } catch (e) {}
+      return;
+    }
+
+    pdfReaderState.pdfDoc = pdfDoc;
+    pdfReaderState.totalPages = pdfDoc.numPages || 1;
+    pdfReaderState.currentPage = 1;
+    pdfReaderState.zoom = 1.0;
+    pdfReaderState.renderedPages.clear();
+    pdfReaderState.renderingPages.clear();
+
+    const availW = Math.max(280, (viewportEl.clientWidth || window.innerWidth) - 36);
+    pdfReaderState.baseWidth = Math.min(820, availW);
+
+    const firstPage = await pdfDoc.getPage(1);
+    if (token !== pdfReaderState.sessionToken) return;
+    const vp1 = firstPage.getViewport({ scale: 1 });
+    const estWidth = Math.round(pdfReaderState.baseWidth);
+    const estHeight = Math.round((vp1.height / vp1.width) * estWidth);
+
+    if (loadingEl) loadingEl.style.display = 'none';
+    if (totalLabel) totalLabel.textContent = String(pdfReaderState.totalPages);
+    if (pageInput) {
+      pageInput.max = String(pdfReaderState.totalPages);
+      pageInput.value = '1';
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let p = 1; p <= pdfReaderState.totalPages; p++) {
+      const slot = document.createElement('div');
+      slot.className = 'pdfjs-page-slot';
+      slot.dataset.page = String(p);
+      slot.style.width = `${estWidth}px`;
+      slot.style.height = `${estHeight}px`;
+      slot.innerHTML = `<span class="pdfjs-page-placeholder">Page ${p} / ${pdfReaderState.totalPages}</span>`;
+      frag.appendChild(slot);
+    }
+    pagesContainer.appendChild(frag);
+
+    // Vérifier s'il existe une page enregistrée > 1 pour proposer la reprise
+    const saved = getReadingProgress(writing.id);
+    if (saved && saved.page > 1 && saved.page <= pdfReaderState.totalPages) {
+      if (hintEl) hintEl.textContent = `Dernière lecture : page ${saved.page}`;
+      await ensureNearbyPdfPagesRendered(1);
+      if (token === pdfReaderState.sessionToken) {
+        showPdfResumePopup(saved.page, pdfReaderState.totalPages);
+      }
+    } else {
+      updatePdfPageUI(1);
+      await ensureNearbyPdfPagesRendered(1);
+    }
+  } catch (err) {
+    console.warn('Fallback vers lecteur iframe natif (PDF.js indisponible ou erreur):', err);
+    if (token !== pdfReaderState.sessionToken) return;
+    if (toolbar) toolbar.style.display = 'none';
+    if (viewportEl) viewportEl.style.display = 'none';
+    if (iframe) {
+      iframe.style.display = 'block';
+      iframe.src = pdfSrc;
+    }
+  }
+}
+
 function openPdfReader(writing) {
   const modal = document.getElementById('pdfReaderModal');
   const titleEl = document.getElementById('readerTitle');
-  const iframe = document.getElementById('pdfViewerFrame');
   const downloadBtn = document.getElementById('readerDownloadBtn');
   const openTabBtn = document.getElementById('readerOpenTabBtn');
   const mobileOpenBtn = document.getElementById('readerMobileOpenBtn');
   const readerCommentBtn = document.getElementById('readerCommentBtn');
+  const resumeOverlay = document.getElementById('pdfResumeOverlay');
+
+  bindPdfReaderToolbarOnce();
+
+  if (pdfReaderState.pdfDoc) {
+    try { pdfReaderState.pdfDoc.destroy(); } catch (e) {}
+    pdfReaderState.pdfDoc = null;
+  }
 
   if (activePdfBlobUrl) {
     URL.revokeObjectURL(activePdfBlobUrl);
@@ -3678,8 +4148,13 @@ function openPdfReader(writing) {
     pdfSrc = activePdfBlobUrl;
   }
 
+  pdfReaderState.sessionToken += 1;
+  const token = pdfReaderState.sessionToken;
+  pdfReaderState.writing = writing;
+  pdfReaderState.resumePromptActive = false;
+  if (resumeOverlay) resumeOverlay.style.display = 'none';
+
   if (titleEl) titleEl.textContent = writing.title;
-  if (iframe) iframe.src = pdfSrc;
 
   // Enregistrement de la lecture dans les analytics
   if (typeof trackAnalyticsEvent === 'function') {
@@ -3720,11 +4195,35 @@ function openPdfReader(writing) {
   }
 
   if (modal) modal.classList.add('active');
+
+  // Lancer le rendu PDF.js (avec détection de page et reprise)
+  loadPdfWithPdfJs(writing, pdfSrc, token);
 }
 
 function closePdfReader() {
   const modal = document.getElementById('pdfReaderModal');
   const iframe = document.getElementById('pdfViewerFrame');
+  const resumeOverlay = document.getElementById('pdfResumeOverlay');
+  const pagesContainer = document.getElementById('pdfJsPagesContainer');
+
+  // Sauvegarde finale de la page courante à la fermeture
+  if (pdfReaderState.writing && !pdfReaderState.resumePromptActive && pdfReaderState.currentPage > 1) {
+    saveReadingProgress(pdfReaderState.writing.id, pdfReaderState.currentPage, pdfReaderState.totalPages);
+  }
+
+  pdfReaderState.sessionToken += 1;
+  pdfReaderState.resumePromptActive = false;
+  pdfReaderState.writing = null;
+  pdfReaderState.renderedPages.clear();
+  pdfReaderState.renderingPages.clear();
+
+  if (pdfReaderState.pdfDoc) {
+    try { pdfReaderState.pdfDoc.destroy(); } catch (e) {}
+    pdfReaderState.pdfDoc = null;
+  }
+
+  if (resumeOverlay) resumeOverlay.style.display = 'none';
+  if (pagesContainer) pagesContainer.innerHTML = '';
   if (iframe) iframe.src = 'about:blank';
   if (modal) modal.classList.remove('active');
 
@@ -6937,6 +7436,10 @@ function applySiteIdentity() {
     inputFavBadge.value = getFavoriteBadgeDefaultText();
   }
 
+  if (typeof updateDefaultThemeBadgesUI === 'function') {
+    updateDefaultThemeBadgesUI();
+  }
+
   // Mise à jour de la visibilité du bouton d'application
   if (typeof setAppDownloadBtnVisibility === 'function') {
     setAppDownloadBtnVisibility(isAppDownloadBtnVisible(), false);
@@ -7204,6 +7707,7 @@ function getAllCurrentSiteSettings() {
     siteTagline: getSiteTagline(),
     aboutText: getAboutText(),
     showAppDownloadBtn: isAppDownloadBtnVisible(),
+    defaultTheme: getSiteDefaultTheme(),
     customThemes: customThemes,
     customBuilds: customBuilds,
     siteDisabled: siteDisabled,
@@ -7230,6 +7734,16 @@ function applyAllSiteSettings(settings, saveToLocal = true) {
     }
     if (settings.showAppDownloadBtn !== undefined && settings.showAppDownloadBtn !== null) {
       localStorage.setItem(APP_DOWNLOAD_BTN_STORAGE_KEY, settings.showAppDownloadBtn ? 'true' : 'false');
+    }
+    if (settings.defaultTheme && THEMES_LIST.includes(settings.defaultTheme)) {
+      localStorage.setItem(SITE_DEFAULT_THEME_STORAGE_KEY, settings.defaultTheme);
+      // Si le visiteur n'a pas manuellement choisi son propre thème, on applique le thème par défaut du site
+      if (localStorage.getItem(USER_THEME_CHOSEN_KEY) !== 'true') {
+        applyTheme(settings.defaultTheme, false, false);
+      }
+      if (typeof updateDefaultThemeBadgesUI === 'function') {
+        updateDefaultThemeBadgesUI();
+      }
     }
     if (settings.siteDisabled !== undefined && settings.siteDisabled !== null) {
       localStorage.setItem('caddrillage_site_disabled', settings.siteDisabled ? 'true' : 'false');
@@ -7614,6 +8128,7 @@ function initAboutSection() {
   const inputTitle = document.getElementById('adminSiteTitleInput');
   const inputTagline = document.getElementById('adminSiteTaglineInput');
   const inputFavBadge = document.getElementById('adminFavoriteBadgeInput');
+  const selectDefaultTheme = document.getElementById('adminDefaultThemeSelect');
   const textareaAbout = document.getElementById('adminAboutInput');
   const btnReset = document.getElementById('btnResetIdentityDefault') || document.getElementById('btnResetAboutDefault');
 
@@ -7643,6 +8158,10 @@ function initAboutSection() {
         const badgeVal = inputFavBadge.value.trim();
         localStorage.setItem('caddrillage_favorite_badge_text', badgeVal || DEFAULT_FAVORITE_BADGE_TEXT);
       }
+      if (selectDefaultTheme && THEMES_LIST.includes(selectDefaultTheme.value)) {
+        localStorage.setItem(SITE_DEFAULT_THEME_STORAGE_KEY, selectDefaultTheme.value);
+        updateDefaultThemeBadgesUI();
+      }
       if (textareaAbout) {
         localStorage.setItem('caddrillage_about_text', newAbout || DEFAULT_ABOUT_TEXT);
       }
@@ -7659,16 +8178,18 @@ function initAboutSection() {
 
   if (btnReset) {
     btnReset.addEventListener('click', () => {
-      if (confirm('Voulez-vous rétablir le titre, le slogan, la visibilité du bouton d\'application et la note À propos d\'origine ?')) {
+      if (confirm('Voulez-vous rétablir le titre, le slogan, le thème par défaut, la visibilité du bouton d\'application et la note À propos d\'origine ?')) {
         localStorage.removeItem('caddrillage_site_title');
         localStorage.removeItem('caddrillage_site_tagline');
         localStorage.removeItem('caddrillage_about_text');
         localStorage.removeItem('caddrillage_favorite_badge_text');
+        localStorage.removeItem(SITE_DEFAULT_THEME_STORAGE_KEY);
         localStorage.removeItem(APP_DOWNLOAD_BTN_STORAGE_KEY);
 
         if (inputTitle) inputTitle.value = DEFAULT_SITE_TITLE;
         if (inputTagline) inputTagline.value = DEFAULT_SITE_TAGLINE;
         if (inputFavBadge) inputFavBadge.value = DEFAULT_FAVORITE_BADGE_TEXT;
+        if (selectDefaultTheme) selectDefaultTheme.value = DEFAULT_THEME_NAME;
         if (textareaAbout) textareaAbout.value = DEFAULT_ABOUT_TEXT;
 
         applySiteIdentity();
@@ -7890,6 +8411,18 @@ async function fetchSiteAnalytics() {
   return getCachedAnalytics();
 }
 
+function formatAnalyticsFullDateTime(timestamp) {
+  if (!timestamp) return 'Date inconnue';
+  const date = new Date(Number(timestamp));
+  if (isNaN(date.getTime())) return 'Date inconnue';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day}/${month}/${year} à ${hours}:${minutes}`;
+}
+
 function formatAnalyticsRelativeTime(timestamp) {
   if (!timestamp) return 'Récemment';
   const diffSec = Math.floor((Date.now() - Number(timestamp)) / 1000);
@@ -7902,15 +8435,10 @@ function formatAnalyticsRelativeTime(timestamp) {
     const hours = Math.floor(diffSec / 3600);
     return `Il y a ${hours} h`;
   }
-  const date = new Date(Number(timestamp));
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  if (diffSec < 172800) {
-    return `Hier à ${hours}:${minutes}`;
-  }
-  return `${day}/${month} à ${hours}:${minutes}`;
+  const days = Math.floor(diffSec / 86400);
+  if (days === 1) return 'Hier';
+  if (days < 30) return `Il y a ${days} j`;
+  return formatAnalyticsFullDateTime(timestamp);
 }
 
 async function renderAdminAnalytics(forceFetch = false) {
@@ -8016,10 +8544,16 @@ async function renderAdminAnalytics(forceFetch = false) {
         }
 
         const targetTitle = evt.title || (evt.writingId && writingsById[evt.writingId] ? writingsById[evt.writingId].title : 'Contenu');
-        const timeAgo = formatAnalyticsRelativeTime(evt.timestamp);
+        const fullDateStr = formatAnalyticsFullDateTime(evt.timestamp);
+        const relTimeStr = formatAnalyticsRelativeTime(evt.timestamp);
+        const showRelative = relTimeStr && relTimeStr !== fullDateStr;
         const devicePill = evt.device ? `<span class="event-pill">${evt.device === 'Mobile' ? '📱' : evt.device === 'Tablette' ? '📱' : '💻'} ${escapeHtml(evt.device)}</span>` : '';
         const isInsta = evt.source && String(evt.source).toLowerCase().includes('instagram');
         const sourcePill = evt.source ? `<span class="event-pill ${isInsta ? 'instagram' : ''}">${isInsta ? '📸 Instagram' : escapeHtml(evt.source)}</span>` : '';
+        const isGenericVisit = evt.type === 'visit' && (!evt.title || evt.title.toLowerCase() === 'visite de la vitrine');
+        const headlineHtml = isGenericVisit
+          ? `<strong>${actionLabel}</strong>`
+          : `<strong>${actionLabel}</strong> : ${escapeHtml(targetTitle)}`;
 
         return `
           <div class="timeline-event-item">
@@ -8027,9 +8561,12 @@ async function renderAdminAnalytics(forceFetch = false) {
             <div class="event-details">
               <div class="event-header-line">
                 <span class="event-target-title" title="${escapeHtml(targetTitle)}">
-                  <strong>${actionLabel}</strong> : ${escapeHtml(targetTitle)}
+                  ${headlineHtml}
                 </span>
-                <span class="event-time-stamp">${timeAgo}</span>
+                <span class="event-time-stamp" title="${escapeHtml(fullDateStr)}">
+                  <span class="event-date-exact">${fullDateStr}</span>
+                  ${showRelative ? `<span class="event-date-rel">(${relTimeStr})</span>` : ''}
+                </span>
               </div>
               <div class="event-meta-line">
                 ${devicePill}
@@ -8187,7 +8724,8 @@ async function renderAdminDashboardStats() {
     'nouvelle': { label: 'Nouvelles', color: '#38bdf8', count: 0, words: 0, minutes: 0, pages: 0 },
     'poesie': { label: 'Poésies', color: '#34d399', count: 0, words: 0, minutes: 0, pages: 0 },
     'nouvelle-longue': { label: 'Nouvelles longues', color: '#a78bfa', count: 0, words: 0, minutes: 0, pages: 0 },
-    'roman': { label: 'Romans', color: '#fbbf24', count: 0, words: 0, minutes: 0, pages: 0 }
+    'roman': { label: 'Romans', color: '#fbbf24', count: 0, words: 0, minutes: 0, pages: 0 },
+    'fiction-interactive': { label: 'Fictions interactives', color: '#f472b6', count: 0, words: 0, minutes: 0, pages: 0 }
   };
 
   let totalWords = 0;
@@ -8198,6 +8736,7 @@ async function renderAdminDashboardStats() {
   writings.forEach(w => {
     let cat = (w.category || 'nouvelle').toLowerCase().trim();
     if (cat === 'nouvelle_longue' || cat === 'nouvelle longue') cat = 'nouvelle-longue';
+    if (cat === 'fiction_interactive' || cat === 'fiction interactive' || cat === 'twine') cat = 'fiction-interactive';
     if (!categoryMeta[cat]) cat = 'nouvelle';
 
     // Extraction des mots
@@ -8388,7 +8927,7 @@ async function renderAdminDashboardStats() {
           <div class="stats-kpi-info">
             <span class="stats-kpi-value">${totalCount}</span>
             <span class="stats-kpi-label">Textes au total</span>
-            <span class="stats-kpi-sub">4 genres littéraires</span>
+            <span class="stats-kpi-sub">5 genres littéraires</span>
           </div>
         </div>
       </div>
@@ -8492,8 +9031,8 @@ async function exportDashboardStatsAsImage(statsData) {
 
   try {
     const width = 1200;
-    const height = 960;
-    const dpr = 2; // Rendu ultra-net Retina 2400x1920
+    const height = 1000;
+    const dpr = 2; // Rendu ultra-net Retina 2400x2000
 
     const canvas = document.createElement('canvas');
     canvas.width = width * dpr;
@@ -8590,7 +9129,7 @@ async function exportDashboardStatsAsImage(statsData) {
         icon: '📚',
         val: String(statsData.totalCount),
         label: 'Textes au total',
-        sub: '4 genres littéraires',
+        sub: '5 genres littéraires',
         color: '#a78bfa'
       }
     ];
@@ -8705,7 +9244,7 @@ async function exportDashboardStatsAsImage(statsData) {
 
     // 5. Deux colonnes : Densité par genre (gauche) & Top 3 (droite)
     const colW = (width - paddingX * 2 - 20) / 2;
-    const colH = 340;
+    const colH = 376;
 
     // Colonne gauche : Densité
     drawCanvasRoundRect(ctx, paddingX, curY, colW, colH, 14);
@@ -8759,7 +9298,7 @@ async function exportDashboardStatsAsImage(statsData) {
       ctx.fillStyle = meta.color;
       ctx.fill();
 
-      densityY += 66;
+      densityY += 58;
     });
 
     // Colonne droite : Top 3 des textes

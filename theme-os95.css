@@ -1218,6 +1218,79 @@ body.theme-os95 .modal-footer {
 }
 
 /* Lecteur PDF Acrobat Reader 95 */
+body.theme-os95 .pdf-reader-toolbar {
+  background: #c0c0c0 !important;
+  border-bottom: 1px solid #808080 !important;
+  box-shadow: inset 0 1px 0 #ffffff;
+  padding: 6px 10px !important;
+}
+
+body.theme-os95 .pdf-page-input {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000 !important;
+}
+
+body.theme-os95 .pdfjs-reader-viewport {
+  background: #808080 !important;
+}
+
+body.theme-os95 .pdfjs-page-slot {
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+  border: 1px solid #000000;
+}
+
+body.theme-os95 .pdfjs-page-badge {
+  border-radius: 0 !important;
+  background: #000080 !important;
+  color: #ffffff !important;
+}
+
+body.theme-os95 .pdf-resume-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.48) !important;
+}
+
+body.theme-os95 .pdf-resume-dialog {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 4px 4px 0 rgba(0, 0, 0, 0.55) !important;
+  padding: 2px !important;
+}
+
+body.theme-os95 .pdf-resume-header {
+  background: #000080 !important;
+  color: #ffffff !important;
+  padding: 5px 10px !important;
+  border-bottom: none !important;
+}
+
+body.theme-os95 .pdf-resume-header h4 {
+  color: #ffffff !important;
+  font-size: 14px !important;
+}
+
+body.theme-os95 .pdf-resume-body,
+body.theme-os95 .pdf-resume-actions {
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+}
+
+body.theme-os95 .pdf-resume-actions {
+  border-top: 1px solid #808080 !important;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
 body.theme-os95 .pdf-viewer-frame-container {
   background: #808080 !important;
   border-top: 2px solid #808080;
@@ -1225,6 +1298,41 @@ body.theme-os95 .pdf-viewer-frame-container {
   border-right: 2px solid #ffffff;
   border-bottom: 2px solid #ffffff;
   margin: 4px;
+}
+
+/* Panneau Analytics & Journal d'activité en mode OS 95 */
+body.theme-os95 .analytics-panel-box,
+body.theme-os95 .analytics-kpi-card {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+}
+
+body.theme-os95 .timeline-feed {
+  background: #ffffff !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000 !important;
+  padding: 8px !important;
+}
+
+body.theme-os95 .timeline-event-item {
+  border-radius: 0 !important;
+  background: #f4f4f4 !important;
+  border: 1px solid #c0c0c0 !important;
+}
+
+body.theme-os95 .event-time-stamp {
+  border-radius: 0 !important;
+  background: #ffffe1 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
 }
 
 /* Menu déroulant de téléchargement du lecteur interactif */

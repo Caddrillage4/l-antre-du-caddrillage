@@ -1,13 +1,143 @@
 {
-  "totalVisits": 51,
-  "totalReads": 10,
+  "totalVisits": 61,
+  "totalReads": 13,
   "totalDownloads": 0,
   "writingViews": {
     "1791902266299": 3,
-    "1791901440778": 5,
-    "1793364349676": 2
+    "1791901440778": 7,
+    "1793364349676": 3
   },
   "events": [
+    {
+      "id": "evt_1796909478735_3im2a",
+      "type": "read_pdf",
+      "title": "Une extinction de plus",
+      "writingId": "1791901440778",
+      "category": "nouvelle-longue",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796909478735
+    },
+    {
+      "id": "evt_1796909466718_6rm62",
+      "type": "read_pdf",
+      "title": "Une extinction de plus",
+      "writingId": "1791901440778",
+      "category": "nouvelle-longue",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796909466718
+    },
+    {
+      "id": "evt_1796909444547_kfotj",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796909444547
+    },
+    {
+      "id": "evt_1796867307855_4vxsc",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796867307855
+    },
+    {
+      "id": "evt_1796867251694_5p9xc",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796867251694
+    },
+    {
+      "id": "evt_1796844914058_9guom",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796844914058
+    },
+    {
+      "id": "evt_1796819269758_10yr7",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796819269758
+    },
+    {
+      "id": "evt_1796806692291_4moag",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1796806692291
+    },
+    {
+      "id": "evt_1796782754083_nzei3",
+      "type": "play_fiction",
+      "title": "Milles et une raisons de ne jamais écrire",
+      "writingId": "1793364349676",
+      "category": "fiction-interactive",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796782754083
+    },
+    {
+      "id": "evt_1796782750443_vdkv8",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796782750444
+    },
+    {
+      "id": "evt_1796763854324_fib1k",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796763854324
+    },
+    {
+      "id": "evt_1796759219701_nqyz8",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1796759219701
+    },
+    {
+      "id": "evt_1796758414902_tkaex",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796758414902
+    },
     {
       "id": "evt_1796757709084_cm4bp",
       "type": "visit",
@@ -620,5 +750,5 @@
     }
   ],
   "lastUpdated": 1792081492210,
-  "updatedAt": 1796757709402
+  "updatedAt": 1796909478910
 }
