@@ -32,3 +32,4 @@ Pour remplacer une icône provisoire par la tienne faite main, il te suffit de r
 - `theme.svg` — Écran Win95 (thème / sélecteur)
 - `fullscreen.svg` — Plein écran
 - `back.svg` — Retour / Sortir
+- `drafts.svg` — Feuilles empilées (bouton Jets / versions d'un écrit)

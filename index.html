@@ -1115,7 +1115,7 @@
       </div>
       <!-- Barre de navigation de pages & zoom (lecteur PDF.js avec suivi de page) -->
       <div class="pdf-reader-toolbar" id="pdfReaderToolbar" style="display: none;">
-        <div class="pdf-toolbar-group">
+        <div class="pdf-toolbar-group pdfjs-only-group">
           <button type="button" class="btn-secondary pdf-tb-btn" id="pdfPrevPageBtn" title="Page précédente" aria-label="Page précédente">◀</button>
           <div class="pdf-page-indicator">
             <span>Page</span>
@@ -1125,13 +1125,18 @@
           <button type="button" class="btn-secondary pdf-tb-btn" id="pdfNextPageBtn" title="Page suivante" aria-label="Page suivante">▶</button>
         </div>
 
-        <div class="pdf-toolbar-group">
+        <div class="pdf-toolbar-group pdfjs-only-group">
           <button type="button" class="btn-secondary pdf-tb-btn" id="pdfZoomOutBtn" title="Zoom arrière" aria-label="Zoom arrière">−</button>
           <span class="pdf-zoom-label" id="pdfZoomLabel">100%</span>
           <button type="button" class="btn-secondary pdf-tb-btn" id="pdfZoomInBtn" title="Zoom avant" aria-label="Zoom avant">+</button>
         </div>
 
-        <div class="pdf-toolbar-status" id="pdfProgressSavedHint" aria-live="polite"></div>
+        <div class="pdf-toolbar-group pdf-draft-selector-group" id="pdfDraftSelectorGroup" style="display: none;">
+          <label for="pdfDraftSelector" class="pdf-draft-selector-label">Jet :</label>
+          <select id="pdfDraftSelector" class="pdf-draft-select" aria-label="Choisir le jet à consulter"></select>
+        </div>
+
+        <div class="pdf-toolbar-status pdfjs-only-group" id="pdfProgressSavedHint" aria-live="polite"></div>
       </div>
 
       <div class="pdf-viewer-frame-container" style="position: relative;">
@@ -1336,6 +1341,46 @@
                 <div class="file-size-text" id="editSelectedFileSize">Taille : 0 Ko</div>
               </div>
               <button type="button" class="btn-sm-action" id="btnCancelEditPdf">Annuler le remplacement</button>
+            </div>
+
+            <!-- Options lors de l'upload d'un nouveau PDF (nouveau jet vs remplacement du jet actuel) -->
+            <div class="edit-draft-mode-box" id="editPdfDraftModeBox" style="display: none;">
+              <div class="edit-draft-mode-title">Comment enregistrer ce nouveau PDF ?</div>
+              <div class="edit-draft-mode-radios">
+                <label class="edit-draft-radio-label">
+                  <input type="radio" name="editPdfDraftMode" id="editDraftModeNew" value="new_draft" checked>
+                  <span><strong>Ajouter comme nouveau jet</strong> (conserve les jets précédents dans l'historique)</span>
+                </label>
+                <label class="edit-draft-radio-label">
+                  <input type="radio" name="editPdfDraftMode" id="editDraftModeReplace" value="replace_current">
+                  <span><strong>Remplacer le jet actuel</strong> (pour corriger des coquilles sans créer de nouveau jet)</span>
+                </label>
+              </div>
+              <div class="edit-new-draft-fields" id="editNewDraftFields">
+                <div class="edit-new-draft-grid">
+                  <div>
+                    <label class="form-sublabel" for="editNewDraftLabel">Nom du nouveau jet</label>
+                    <input type="text" id="editNewDraftLabel" class="form-input" placeholder="Ex: 2e jet">
+                  </div>
+                  <div>
+                    <label class="form-sublabel" for="editNewDraftDate">Date d'upload / révision</label>
+                    <input type="text" id="editNewDraftDate" class="form-input" placeholder="Ex: Décembre 2026">
+                  </div>
+                </div>
+                <div style="margin-top: 8px;">
+                  <label class="form-sublabel" for="editNewDraftNote">Note sur ce jet (optionnel)</label>
+                  <input type="text" id="editNewDraftNote" class="form-input" placeholder="Ex: Révision structurelle, nouvelle fin...">
+                </div>
+              </div>
+            </div>
+
+            <!-- Gestionnaire de l'historique des jets existants -->
+            <div class="edit-drafts-manager-box" id="editDraftsManagerBox" style="display: none;">
+              <div class="edit-drafts-manager-header">
+                <span class="edit-drafts-manager-title">Historique des jets de cet écrit</span>
+                <span class="edit-drafts-manager-hint">La date de la carte reste toujours celle du jet le plus ancien ; le PDF affiché est toujours le plus récent.</span>
+              </div>
+              <div class="edit-drafts-list" id="editDraftsListContainer"></div>
             </div>
           </div>
 

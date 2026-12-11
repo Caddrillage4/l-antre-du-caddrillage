@@ -416,6 +416,7 @@ body.theme-os95 .btn-read > svg,
 body.theme-os95 .btn-download > svg,
 body.theme-os95 .btn-comment > svg,
 body.theme-os95 .btn-apps-toggle > svg:first-of-type,
+body.theme-os95 .btn-drafts-toggle > svg:first-of-type,
 body.theme-os95 button[id^="btn-dl-twee-"] > svg,
 body.theme-os95 button[id^="btn-dl-zip-"] > svg,
 body.theme-os95 #readerDownloadBtn > svg,
@@ -438,6 +439,7 @@ body.theme-os95 .btn-read::before,
 body.theme-os95 .btn-download::before,
 body.theme-os95 .btn-comment::before,
 body.theme-os95 .btn-apps-toggle::before,
+body.theme-os95 .btn-drafts-toggle::before,
 body.theme-os95 button[id^="btn-dl-twee-"]::before,
 body.theme-os95 button[id^="btn-dl-zip-"]::before,
 body.theme-os95 #btnRandomPick::before,
@@ -481,6 +483,7 @@ body.theme-os95 button[id^="btn-dl-html-"]::before { background-image: url('os95
 body.theme-os95 button[id^="btn-dl-twee-"]::before { background-image: url('os95/icons/txt.png'); }
 body.theme-os95 button[id^="btn-dl-zip-"]::before { background-image: url('os95/icons/zip.svg'); }
 body.theme-os95 .btn-apps-toggle::before { background-image: url('os95/icons/apps.svg'); }
+body.theme-os95 .btn-drafts-toggle::before { background-image: url('os95/icons/drafts.svg'); }
 body.theme-os95 .btn-comment::before { background-image: url('os95/icons/comment.svg'); }
 body.theme-os95 #btnRandomPick::before { background-image: url('os95/icons/dice.svg'); }
 
@@ -1017,8 +1020,9 @@ body.theme-os95 .writing-card .poetry-actions {
   gap: 8px;
 }
 
-/* Tiroir Applications (macOS / Windows / Android) style GroupBox Win95 */
-body.theme-os95 .card-apps-drawer {
+/* Tiroir Applications (macOS / Windows / Android) & Tiroir Jets style GroupBox Win95 */
+body.theme-os95 .card-apps-drawer,
+body.theme-os95 .card-drafts-drawer {
   margin: 12px 14px 0 !important;
   width: auto !important;
   border-radius: 0 !important;
@@ -1032,10 +1036,62 @@ body.theme-os95 .card-apps-drawer {
   animation: none !important;
 }
 
-body.theme-os95 .card-apps-title {
+body.theme-os95 .card-apps-title,
+body.theme-os95 .card-drafts-title {
   color: #000080 !important;
   font-size: 12px !important;
   font-weight: bold !important;
+}
+
+body.theme-os95 .draft-row-item,
+body.theme-os95 .edit-draft-item {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000 !important;
+}
+
+body.theme-os95 .draft-row-badge-latest {
+  border-radius: 0 !important;
+  background: #000080 !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  padding: 1px 6px !important;
+}
+
+body.theme-os95 .pdf-draft-select {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #000000 !important;
+}
+
+body.theme-os95 .btn-drafts-toggle,
+body.theme-os95 .btn-draft-action {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+}
+
+body.theme-os95 .btn-drafts-toggle.active {
+  border-top: 2px solid #000000 !important;
+  border-left: 2px solid #000000 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf !important;
+  background: #b8b8b8 !important;
 }
 
 /* ============================================================================
@@ -1128,9 +1184,22 @@ body.theme-os95 .theme-dock .theme-btn-more {
    ============================================================================ */
 
 body.theme-os95 .modal-backdrop {
-  background: rgba(0, 0, 0, 0.52) !important;
+  background: rgba(0, 0, 0, 0.62) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  z-index: 2000 !important;
+  isolation: isolate;
+}
+
+body.theme-os95 .edit-drafts-manager-box,
+body.theme-os95 .edit-draft-mode-box {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080 !important;
 }
 
 body.theme-os95 .modal-container {
@@ -1699,7 +1768,8 @@ body.theme-os95 .toast::before {
     padding: 7px 10px !important;
   }
 
-  body.theme-os95 .card-apps-drawer {
+  body.theme-os95 .card-apps-drawer,
+  body.theme-os95 .card-drafts-drawer {
     margin: 10px 10px 0 !important;
   }
 

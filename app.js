@@ -2997,12 +2997,16 @@ async function refreshShowcase() {
       const dlZipBtn = document.getElementById(`btn-dl-zip-${w.id}`);
 
       if (readBtn) {
-        readBtn.addEventListener('click', () => openPdfReader(w));
+        readBtn.addEventListener('click', () => {
+          const latestDraft = isProseDraftEligible(w) ? getLatestWritingDraft(w) : null;
+          openPdfReader(w, latestDraft);
+        });
       }
       if (dlBtn) {
         dlBtn.addEventListener('click', (e) => {
           e.preventDefault();
-          downloadPdfFile(w);
+          const latestDraft = isProseDraftEligible(w) ? getLatestWritingDraft(w) : null;
+          downloadPdfFile(w, latestDraft);
         });
       }
       if (playBtn) {
@@ -3035,6 +3039,32 @@ async function refreshShowcase() {
           e.stopPropagation();
           const isActive = appsDrawer.classList.toggle('active');
           appsToggleBtn.classList.toggle('active', isActive);
+        });
+      }
+
+      const draftsToggleBtn = document.getElementById(`btn-drafts-toggle-${w.id}`);
+      const draftsDrawer = document.getElementById(`drafts-drawer-${w.id}`);
+      if (draftsToggleBtn && draftsDrawer) {
+        draftsToggleBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const isActive = draftsDrawer.classList.toggle('active');
+          draftsToggleBtn.classList.toggle('active', isActive);
+        });
+
+        const drafts = getWritingDrafts(w);
+        drafts.forEach(draft => {
+          const dReadBtn = document.getElementById(`btn-draft-read-${w.id}-${draft.id}`);
+          const dDlBtn = document.getElementById(`btn-draft-dl-${w.id}-${draft.id}`);
+          if (dReadBtn) {
+            dReadBtn.addEventListener('click', () => openPdfReader(w, draft));
+          }
+          if (dDlBtn) {
+            dDlBtn.addEventListener('click', (e) => {
+              e.preventDefault();
+              downloadPdfFile(w, draft);
+            });
+          }
         });
       }
       if (commentBtn) {
@@ -3374,6 +3404,106 @@ window.togglePoetryExpand = function(id) {
 };
 
 const INTERACTIVE_RELEASES_STORAGE_KEY = 'caddrillage_interactive_releases';
+const WRITING_DRAFTS_STORAGE_KEY = 'caddrillage_writing_drafts';
+
+function isProseDraftEligible(writing) {
+  if (!writing) return false;
+  return writing.category !== 'poesie' && writing.category !== 'fiction-interactive';
+}
+
+function formatJetOrdinalLabel(index) {
+  if (index <= 0) return 'Premier Jet';
+  return `${index + 1}e jet`;
+}
+
+function getAllWritingDraftsSettings() {
+  try {
+    const raw = localStorage.getItem(WRITING_DRAFTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveAllWritingDraftsSettings(draftsMap) {
+  try {
+    localStorage.setItem(WRITING_DRAFTS_STORAGE_KEY, JSON.stringify(draftsMap || {}));
+  } catch (e) {}
+}
+
+function setWritingDrafts(writingId, draftsArray) {
+  if (!writingId) return;
+  const current = getAllWritingDraftsSettings();
+  if (Array.isArray(draftsArray) && draftsArray.length > 0) {
+    // Nettoyer d'éventuels objets Blob non sérialisables avant sauvegarde JSON
+    current[String(writingId)] = draftsArray.map((d, idx) => ({
+      id: d.id || `jet_${idx + 1}`,
+      label: (d.label && String(d.label).trim()) ? String(d.label).trim() : formatJetOrdinalLabel(idx),
+      date: (d.date && String(d.date).trim()) ? String(d.date).trim() : formatDisplayDate(d.uploadedAt || Date.now()),
+      note: d.note ? String(d.note).trim() : '',
+      pdfUrl: d.pdfUrl || '',
+      pdfFileName: d.pdfFileName || '',
+      pdfFileSize: d.pdfFileSize || '',
+      uploadedAt: Number(d.uploadedAt) || Date.now()
+    }));
+  } else {
+    delete current[String(writingId)];
+  }
+  saveAllWritingDraftsSettings(current);
+}
+
+function getWritingDrafts(writing) {
+  if (!isProseDraftEligible(writing)) return [];
+
+  const allLocal = getAllWritingDraftsSettings();
+  const stored = allLocal[String(writing.id)] || (Array.isArray(writing.drafts) ? writing.drafts : null);
+  const fallbackDate = (writing.displayDate && String(writing.displayDate).trim())
+    ? String(writing.displayDate).trim()
+    : formatDisplayDate(writing.createdAt);
+
+  if (Array.isArray(stored) && stored.length > 0) {
+    return stored.map((d, idx) => {
+      const isLast = idx === stored.length - 1;
+      return {
+        id: d.id || `jet_${idx + 1}`,
+        label: (d.label && String(d.label).trim()) ? String(d.label).trim() : formatJetOrdinalLabel(idx),
+        date: (d.date && String(d.date).trim()) ? String(d.date).trim() : fallbackDate,
+        note: d.note ? String(d.note).trim() : '',
+        pdfUrl: d.pdfUrl || (isLast ? (writing.pdfUrl || '') : ''),
+        pdfBlob: (!d.pdfUrl && isLast) ? (writing.pdfBlob || null) : null,
+        pdfFileName: d.pdfFileName || (isLast ? (writing.pdfFileName || `${slugify(writing.title)}.pdf`) : `${slugify(writing.title)}_jet_${idx + 1}.pdf`),
+        pdfFileSize: d.pdfFileSize || (isLast ? (writing.pdfFileSize || '') : ''),
+        uploadedAt: Number(d.uploadedAt) || (Number(writing.createdAt) || Date.now())
+      };
+    });
+  }
+
+  // Tous les PDF actuels sans historique explicite sont automatiquement « Premier Jet »
+  return [{
+    id: 'jet_1',
+    label: 'Premier Jet',
+    date: fallbackDate,
+    note: '',
+    pdfUrl: writing.pdfUrl || '',
+    pdfBlob: writing.pdfBlob || null,
+    pdfFileName: writing.pdfFileName || `${slugify(writing.title)}.pdf`,
+    pdfFileSize: writing.pdfFileSize || '',
+    uploadedAt: Number(writing.createdAt) || Date.now(),
+    isImplicitFirst: true
+  }];
+}
+
+function getLatestWritingDraft(writing) {
+  const drafts = getWritingDrafts(writing);
+  return drafts.length > 0 ? drafts[drafts.length - 1] : null;
+}
+
+function getOldestWritingDraft(writing) {
+  const drafts = getWritingDrafts(writing);
+  return drafts.length > 0 ? drafts[0] : null;
+}
 
 function getInteractiveReleasesSettings() {
   try {
@@ -3649,6 +3779,34 @@ function renderWritingCard(writing) {
        </div>`
     : '';
 
+  const drafts = getWritingDrafts(writing);
+  const oldestDraft = drafts[0] || null;
+  const proseCardDate = (oldestDraft && oldestDraft.date) ? escapeHtml(oldestDraft.date) : formattedDate;
+
+  const draftsListHtml = drafts.map((draft, idx) => {
+    const isLatest = idx === drafts.length - 1;
+    return `
+      <div class="draft-row-item ${isLatest ? 'is-latest' : ''}">
+        <div class="draft-row-info">
+          <div class="draft-row-top">
+            <span class="draft-row-label">${escapeHtml(draft.label)}</span>
+            <span class="draft-row-date">${escapeHtml(draft.date)}</span>
+            ${isLatest ? `<span class="draft-row-badge-latest">Actuel</span>` : ''}
+          </div>
+          ${draft.note ? `<div class="draft-row-note">${escapeHtml(draft.note)}</div>` : ''}
+        </div>
+        <div class="draft-row-actions">
+          <button type="button" class="btn-secondary btn-draft-action" id="btn-draft-read-${writing.id}-${draft.id}" title="Lire ${escapeHtml(draft.label)}">
+            Lire
+          </button>
+          <button type="button" class="btn-secondary btn-draft-action" id="btn-draft-dl-${writing.id}-${draft.id}" title="Télécharger ${escapeHtml(draft.label)} (PDF)">
+            PDF
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
   return `
     <article class="writing-card ${isFav ? 'is-favorite-card' : ''}" id="card-${writing.id}">
       <div class="card-top">
@@ -3656,7 +3814,7 @@ function renderWritingCard(writing) {
           <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
           ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
         </div>
-        <span class="card-date">${formattedDate}</span>
+        <span class="card-date">${proseCardDate}</span>
       </div>
       <h3 class="card-title">${escapeHtml(writing.title)}</h3>
       
@@ -3683,12 +3841,30 @@ function renderWritingCard(writing) {
           </svg>
           Télécharger (PDF)
         </button>
+        <button type="button" class="btn-secondary btn-drafts-toggle" id="btn-drafts-toggle-${writing.id}" title="Consulter les différents jets / versions de cet écrit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          Jets (${drafts.length})
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 2px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
         <button type="button" class="btn-comment" id="btn-comment-${writing.id}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           Laisser un mot
         </button>
+      </div>
+
+      <div class="card-drafts-drawer" id="drafts-drawer-${writing.id}">
+        <div class="card-drafts-header">
+          <span class="card-drafts-title">Jets disponibles (${drafts.length}) — par ordre chronologique :</span>
+        </div>
+        <div class="card-drafts-list">
+          ${draftsListHtml}
+        </div>
       </div>
     </article>
   `;
@@ -3701,6 +3877,7 @@ const READING_PROGRESS_STORAGE_KEY = 'caddrillage_reading_progress';
 
 let pdfReaderState = {
   writing: null,
+  draft: null,
   pdfDoc: null,
   totalPages: 0,
   currentPage: 1,
@@ -3725,25 +3902,38 @@ function getAllReadingProgress() {
   return {};
 }
 
-function getReadingProgress(writingId) {
+function getReadingProgressKey(writingId, draftId) {
+  if (!writingId) return '';
+  return draftId ? `${String(writingId)}::${String(draftId)}` : String(writingId);
+}
+
+function getReadingProgress(writingId, draftId = null) {
   if (!writingId) return null;
   const all = getAllReadingProgress();
-  const entry = all[String(writingId)];
+  const specificKey = getReadingProgressKey(writingId, draftId);
+  let entry = all[specificKey];
+  // Compatibilité ascendante avec l'ancien marque-page simple pour le Premier Jet
+  if ((!entry || !entry.page) && (!draftId || draftId === 'jet_1')) {
+    entry = all[String(writingId)];
+  }
   if (!entry || !entry.page) return null;
   return entry;
 }
 
-function saveReadingProgress(writingId, page, totalPages) {
+function saveReadingProgress(writingId, page, totalPages, draftId = null) {
   if (!writingId) return;
   const numPage = parseInt(page, 10);
   if (!numPage || numPage < 1) return;
   const all = getAllReadingProgress();
+  const key = getReadingProgressKey(writingId, draftId);
   if (numPage <= 1) {
-    delete all[String(writingId)];
+    delete all[key];
+    if (!draftId || draftId === 'jet_1') delete all[String(writingId)];
   } else {
-    all[String(writingId)] = {
+    all[key] = {
       page: numPage,
       totalPages: totalPages || 0,
+      draftId: draftId || null,
       updatedAt: Date.now()
     };
   }
@@ -3827,7 +4017,8 @@ function updatePdfPageUI(pageNum) {
   if (nextBtn) nextBtn.disabled = pageNum >= pdfReaderState.totalPages;
 
   if (pdfReaderState.writing && !pdfReaderState.resumePromptActive) {
-    saveReadingProgress(pdfReaderState.writing.id, pageNum, pdfReaderState.totalPages);
+    const activeDraftId = pdfReaderState.draft ? pdfReaderState.draft.id : null;
+    saveReadingProgress(pdfReaderState.writing.id, pageNum, pdfReaderState.totalPages, activeDraftId);
   }
 }
 
@@ -3995,7 +4186,8 @@ function showPdfResumePopup(savedPage, totalPages) {
       overlay.style.display = 'none';
       pdfReaderState.resumePromptActive = false;
       if (pdfReaderState.writing) {
-        saveReadingProgress(pdfReaderState.writing.id, 1, totalPages);
+        const activeDraftId = pdfReaderState.draft ? pdfReaderState.draft.id : null;
+        saveReadingProgress(pdfReaderState.writing.id, 1, totalPages, activeDraftId);
       }
       scrollToPdfPage(1, false);
     };
@@ -4013,8 +4205,18 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
   const zoomLabel = document.getElementById('pdfZoomLabel');
   const hintEl = document.getElementById('pdfProgressSavedHint');
 
+  const draftSelectGroup = document.getElementById('pdfDraftSelectorGroup');
+  const hasDraftSelector = Boolean(draftSelectGroup && draftSelectGroup.style.display !== 'none');
+  const setPdfJsOnlyControlsVisible = (visible) => {
+    if (!toolbar) return;
+    toolbar.querySelectorAll('.pdfjs-only-group').forEach(el => {
+      el.style.display = visible ? '' : 'none';
+    });
+  };
+
   if (!window.pdfjsLib || !viewportEl || !pagesContainer) {
-    if (toolbar) toolbar.style.display = 'none';
+    setPdfJsOnlyControlsVisible(false);
+    if (toolbar) toolbar.style.display = hasDraftSelector ? 'flex' : 'none';
     if (viewportEl) viewportEl.style.display = 'none';
     if (iframe) {
       iframe.style.display = 'block';
@@ -4028,6 +4230,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
     iframe.style.display = 'none';
     iframe.src = 'about:blank';
   }
+  setPdfJsOnlyControlsVisible(true);
   if (toolbar) toolbar.style.display = 'flex';
   viewportEl.style.display = 'block';
   viewportEl.scrollTop = 0;
@@ -4047,8 +4250,9 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
       : 'libs/pdf.worker.min.js';
 
     let loadingTask;
-    if (writing.pdfBlob) {
-      const buf = await writing.pdfBlob.arrayBuffer();
+    const activeBlob = (pdfReaderState.draft && pdfReaderState.draft.pdfBlob) || (!pdfSrc && writing.pdfBlob ? writing.pdfBlob : null);
+    if (activeBlob) {
+      const buf = await activeBlob.arrayBuffer();
       loadingTask = window.pdfjsLib.getDocument({ data: buf });
     } else {
       loadingTask = window.pdfjsLib.getDocument({ url: pdfSrc, withCredentials: false });
@@ -4095,8 +4299,9 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
     }
     pagesContainer.appendChild(frag);
 
-    // Vérifier s'il existe une page enregistrée > 1 pour proposer la reprise
-    const saved = getReadingProgress(writing.id);
+    // Vérifier s'il existe une page enregistrée > 1 pour proposer la reprise (par jet)
+    const activeDraftId = pdfReaderState.draft ? pdfReaderState.draft.id : null;
+    const saved = getReadingProgress(writing.id, activeDraftId);
     if (saved && saved.page > 1 && saved.page <= pdfReaderState.totalPages) {
       if (hintEl) hintEl.textContent = `Dernière lecture : page ${saved.page}`;
       await ensureNearbyPdfPagesRendered(1);
@@ -4110,7 +4315,8 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
   } catch (err) {
     console.warn('Fallback vers lecteur iframe natif (PDF.js indisponible ou erreur):', err);
     if (token !== pdfReaderState.sessionToken) return;
-    if (toolbar) toolbar.style.display = 'none';
+    setPdfJsOnlyControlsVisible(false);
+    if (toolbar) toolbar.style.display = hasDraftSelector ? 'flex' : 'none';
     if (viewportEl) viewportEl.style.display = 'none';
     if (iframe) {
       iframe.style.display = 'block';
@@ -4119,7 +4325,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
   }
 }
 
-function openPdfReader(writing) {
+function openPdfReader(writing, targetDraft = null) {
   const modal = document.getElementById('pdfReaderModal');
   const titleEl = document.getElementById('readerTitle');
   const downloadBtn = document.getElementById('readerDownloadBtn');
@@ -4127,8 +4333,16 @@ function openPdfReader(writing) {
   const mobileOpenBtn = document.getElementById('readerMobileOpenBtn');
   const readerCommentBtn = document.getElementById('readerCommentBtn');
   const resumeOverlay = document.getElementById('pdfResumeOverlay');
+  const draftSelectGroup = document.getElementById('pdfDraftSelectorGroup');
+  const draftSelect = document.getElementById('pdfDraftSelector');
 
   bindPdfReaderToolbarOnce();
+
+  // Sauvegarder la page du jet précédent si on bascule directement d'un jet à l'autre
+  if (pdfReaderState.writing && !pdfReaderState.resumePromptActive && pdfReaderState.currentPage > 1) {
+    const prevDraftId = pdfReaderState.draft ? pdfReaderState.draft.id : null;
+    saveReadingProgress(pdfReaderState.writing.id, pdfReaderState.currentPage, pdfReaderState.totalPages, prevDraftId);
+  }
 
   if (pdfReaderState.pdfDoc) {
     try { pdfReaderState.pdfDoc.destroy(); } catch (e) {}
@@ -4140,8 +4354,19 @@ function openPdfReader(writing) {
     activePdfBlobUrl = null;
   }
 
+  const allDrafts = isProseDraftEligible(writing) ? getWritingDrafts(writing) : [];
+  let activeDraft = targetDraft;
+  if (!activeDraft && allDrafts.length > 0) {
+    activeDraft = allDrafts[allDrafts.length - 1]; // Toujours le jet le plus récent par défaut
+  }
+
   let pdfSrc = '';
-  if (writing.pdfUrl) {
+  if (activeDraft && activeDraft.pdfUrl) {
+    pdfSrc = activeDraft.pdfUrl;
+  } else if (activeDraft && activeDraft.pdfBlob) {
+    activePdfBlobUrl = URL.createObjectURL(activeDraft.pdfBlob);
+    pdfSrc = activePdfBlobUrl;
+  } else if (writing.pdfUrl) {
     pdfSrc = writing.pdfUrl;
   } else if (writing.pdfBlob) {
     activePdfBlobUrl = URL.createObjectURL(writing.pdfBlob);
@@ -4151,10 +4376,37 @@ function openPdfReader(writing) {
   pdfReaderState.sessionToken += 1;
   const token = pdfReaderState.sessionToken;
   pdfReaderState.writing = writing;
+  pdfReaderState.draft = activeDraft || null;
   pdfReaderState.resumePromptActive = false;
   if (resumeOverlay) resumeOverlay.style.display = 'none';
 
-  if (titleEl) titleEl.textContent = writing.title;
+  if (titleEl) {
+    titleEl.textContent = (activeDraft && allDrafts.length > 1)
+      ? `${writing.title} — ${activeDraft.label}`
+      : writing.title;
+  }
+
+  // Peupler le sélecteur de jets dans la barre du lecteur PDF
+  if (draftSelectGroup && draftSelect) {
+    if (allDrafts.length > 0) {
+      draftSelectGroup.style.display = 'inline-flex';
+      draftSelect.innerHTML = allDrafts.map((d, idx) => {
+        const isLatest = idx === allDrafts.length - 1;
+        const suffix = isLatest ? ' (Actuel)' : '';
+        return `<option value="${escapeHtml(d.id)}" ${activeDraft && d.id === activeDraft.id ? 'selected' : ''}>${escapeHtml(d.label)} — ${escapeHtml(d.date)}${suffix}</option>`;
+      }).join('');
+      draftSelect.onchange = () => {
+        const chosen = allDrafts.find(d => d.id === draftSelect.value);
+        if (chosen) {
+          openPdfReader(writing, chosen);
+        }
+      };
+    } else {
+      draftSelectGroup.style.display = 'none';
+      draftSelect.innerHTML = '';
+      draftSelect.onchange = null;
+    }
+  }
 
   // Enregistrement de la lecture dans les analytics
   if (typeof trackAnalyticsEvent === 'function') {
@@ -4166,7 +4418,7 @@ function openPdfReader(writing) {
     });
   }
 
-  const fileName = writing.pdfFileName || `${slugify(writing.title)}.pdf`;
+  const fileName = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || `${slugify(writing.title)}.pdf`;
   if (downloadBtn) {
     downloadBtn.href = pdfSrc;
     downloadBtn.setAttribute('download', fileName);
@@ -4208,12 +4460,14 @@ function closePdfReader() {
 
   // Sauvegarde finale de la page courante à la fermeture
   if (pdfReaderState.writing && !pdfReaderState.resumePromptActive && pdfReaderState.currentPage > 1) {
-    saveReadingProgress(pdfReaderState.writing.id, pdfReaderState.currentPage, pdfReaderState.totalPages);
+    const activeDraftId = pdfReaderState.draft ? pdfReaderState.draft.id : null;
+    saveReadingProgress(pdfReaderState.writing.id, pdfReaderState.currentPage, pdfReaderState.totalPages, activeDraftId);
   }
 
   pdfReaderState.sessionToken += 1;
   pdfReaderState.resumePromptActive = false;
   pdfReaderState.writing = null;
+  pdfReaderState.draft = null;
   pdfReaderState.renderedPages.clear();
   pdfReaderState.renderingPages.clear();
 
@@ -4233,13 +4487,17 @@ function closePdfReader() {
   }
 }
 
-function downloadPdfFile(writing) {
-  let downloadUrl = writing.pdfUrl;
+function downloadPdfFile(writing, targetDraft = null) {
+  const activeDraft = targetDraft || (isProseDraftEligible(writing) ? getLatestWritingDraft(writing) : null);
+  let downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl;
   let shouldRevoke = false;
 
-  if (!downloadUrl && writing.pdfBlob) {
-    downloadUrl = URL.createObjectURL(writing.pdfBlob);
-    shouldRevoke = true;
+  if (!downloadUrl) {
+    const blob = (activeDraft && activeDraft.pdfBlob) || writing.pdfBlob;
+    if (blob) {
+      downloadUrl = URL.createObjectURL(blob);
+      shouldRevoke = true;
+    }
   }
 
   if (!downloadUrl) {
@@ -4249,7 +4507,7 @@ function downloadPdfFile(writing) {
 
   const a = document.createElement('a');
   a.href = downloadUrl;
-  a.download = writing.pdfFileName || `${slugify(writing.title)}.pdf`;
+  a.download = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || `${slugify(writing.title)}.pdf`;
   a.target = '_blank';
   document.body.appendChild(a);
   a.click();
@@ -6586,6 +6844,23 @@ window.openEditModal = async function(id) {
     if (editFileInput) editFileInput.value = '';
     if (editStatusBox) editStatusBox.classList.remove('active');
 
+    // Initialisation du gestionnaire de Jets pour les récits en prose (Nouvelle, Nouvelle longue, Roman)
+    const draftModeBox = document.getElementById('editPdfDraftModeBox');
+    const draftsManagerBox = document.getElementById('editDraftsManagerBox');
+    if (draftModeBox) draftModeBox.style.display = 'none';
+    if (!isPoetry && !isInteractive) {
+      currentEditingDrafts = getWritingDrafts(writing).map(d => ({ ...d }));
+      if (draftsManagerBox) draftsManagerBox.style.display = 'flex';
+      renderEditDraftsManager();
+      // Synchroniser la date affichée dans le champ avec la date du jet le plus ancien
+      if (editDisplayDate && currentEditingDrafts[0] && currentEditingDrafts[0].date) {
+        editDisplayDate.value = currentEditingDrafts[0].date;
+      }
+    } else {
+      currentEditingDrafts = [];
+      if (draftsManagerBox) draftsManagerBox.style.display = 'none';
+    }
+
     const editInteractiveFile = document.getElementById('editInteractiveFile');
     const editInteractiveStatusBox = document.getElementById('editInteractiveFileStatusBox');
     const editTweeFile = document.getElementById('editTweeFile');
@@ -6632,6 +6907,99 @@ window.openEditModal = async function(id) {
     if (modal) modal.classList.add('active');
   } catch (err) {
     console.error('Erreur ouverture modale d\'édition:', err);
+  }
+};
+
+let currentEditingDrafts = [];
+
+function renderEditDraftsManager() {
+  const listEl = document.getElementById('editDraftsListContainer');
+  if (!listEl) return;
+
+  if (!Array.isArray(currentEditingDrafts) || currentEditingDrafts.length === 0) {
+    listEl.innerHTML = `<div style="font-size: 0.82rem; color: var(--text-muted);">Aucun jet enregistré.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = currentEditingDrafts.map((draft, idx) => {
+    const isOldest = idx === 0;
+    const isLatest = idx === currentEditingDrafts.length - 1;
+    const roleTag = isOldest && isLatest
+      ? 'Jet unique (actuel & date de la carte)'
+      : isOldest
+        ? 'Plus ancien (date de la carte)'
+        : isLatest
+          ? 'Plus récent (PDF affiché par défaut)'
+          : 'Jet intermédiaire';
+
+    return `
+      <div class="edit-draft-item" data-draft-idx="${idx}">
+        <div class="edit-draft-item-top">
+          <span style="font-weight: 700; font-size: 0.84rem; color: var(--text);">
+            #${idx + 1} — <span style="font-weight: normal; color: var(--text-muted);">${roleTag}</span>
+          </span>
+          ${currentEditingDrafts.length > 1 ? `
+            <button type="button" class="btn-sm-action" style="color: #ef4444;" onclick="removeEditingDraftAt(${idx})" title="Supprimer ce jet de l'historique">
+              Supprimer ce jet
+            </button>
+          ` : ''}
+        </div>
+        <div class="edit-draft-item-grid">
+          <div>
+            <label class="form-sublabel">Nom du jet</label>
+            <input type="text" class="form-input edit-draft-label-input" data-draft-idx="${idx}" value="${escapeHtml(draft.label || formatJetOrdinalLabel(idx))}">
+          </div>
+          <div>
+            <label class="form-sublabel">Date d'upload affichée</label>
+            <input type="text" class="form-input edit-draft-date-input" data-draft-idx="${idx}" value="${escapeHtml(draft.date || '')}" placeholder="Ex: Octobre 2025">
+          </div>
+        </div>
+        <div>
+          <label class="form-sublabel">Note sur ce jet (optionnel)</label>
+          <input type="text" class="form-input edit-draft-note-input" data-draft-idx="${idx}" value="${escapeHtml(draft.note || '')}" placeholder="Ex: Premier brouillon, réécriture finale...">
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Lier les changements en direct dans currentEditingDrafts
+  listEl.querySelectorAll('.edit-draft-label-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.dataset.draftIdx, 10);
+      if (currentEditingDrafts[i]) currentEditingDrafts[i].label = inp.value;
+    });
+  });
+  listEl.querySelectorAll('.edit-draft-date-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.dataset.draftIdx, 10);
+      if (currentEditingDrafts[i]) {
+        currentEditingDrafts[i].date = inp.value;
+        // Si on modifie la date du jet le plus ancien (#0), synchroniser la date de la carte
+        if (i === 0) {
+          const editDisplayDate = document.getElementById('editDisplayDate');
+          if (editDisplayDate) editDisplayDate.value = inp.value;
+        }
+      }
+    });
+  });
+  listEl.querySelectorAll('.edit-draft-note-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.dataset.draftIdx, 10);
+      if (currentEditingDrafts[i]) currentEditingDrafts[i].note = inp.value;
+    });
+  });
+}
+
+window.removeEditingDraftAt = function(index) {
+  if (!Array.isArray(currentEditingDrafts) || currentEditingDrafts.length <= 1) return;
+  const target = currentEditingDrafts[index];
+  if (!target) return;
+  if (!confirm(`Supprimer le jet « ${target.label || formatJetOrdinalLabel(index)} » de l'historique ?`)) return;
+  currentEditingDrafts.splice(index, 1);
+  renderEditDraftsManager();
+  if (currentEditingDrafts[0] && currentEditingDrafts[0].date) {
+    const editDisplayDate = document.getElementById('editDisplayDate');
+    if (editDisplayDate) editDisplayDate.value = currentEditingDrafts[0].date;
   }
 };
 
@@ -6693,6 +7061,9 @@ function initEditForm() {
     if (editWordCountLabel) editWordCountLabel.textContent = isInteractive ? 'Nombre de mots (total)' : 'Nombre de mots';
     if (editReadingTimeLabel) editReadingTimeLabel.textContent = isInteractive ? 'Durée estimée d\'une partie' : 'Temps de lecture estimé';
     if (editMetricsGroupLabel) editMetricsGroupLabel.textContent = isInteractive ? 'Détails de jeu & lecture (Mots, Durée estimée)' : 'Détails de lecture (Pages, Mots, Temps estimé)';
+
+    const editDraftsBox = document.getElementById('editDraftsManagerBox');
+    if (editDraftsBox) editDraftsBox.style.display = (!isPoetry && !isInteractive) ? 'flex' : 'none';
 
     if (isPoetry && editPoetryText && !editPoetryText.value.trim()) {
       const editSummary = document.getElementById('editSummary');
@@ -6831,7 +7202,27 @@ function initEditForm() {
     if (editFileSize) editFileSize.textContent = `Taille : ${formatFileSize(file.size)}`;
     if (editStatusBox) editStatusBox.classList.add('active');
 
-    if (editCategory && editCategory.value === 'poesie') {
+    const isPoetryCat = editCategory && editCategory.value === 'poesie';
+    const isInteractiveCat = editCategory && editCategory.value === 'fiction-interactive';
+    const draftModeBox = document.getElementById('editPdfDraftModeBox');
+    const radioNew = document.getElementById('editDraftModeNew');
+    const newDraftFields = document.getElementById('editNewDraftFields');
+    const newDraftLabel = document.getElementById('editNewDraftLabel');
+    const newDraftDate = document.getElementById('editNewDraftDate');
+    const newDraftNote = document.getElementById('editNewDraftNote');
+
+    if (!isPoetryCat && !isInteractiveCat && draftModeBox) {
+      draftModeBox.style.display = 'flex';
+      if (radioNew) radioNew.checked = true;
+      if (newDraftFields) newDraftFields.style.display = 'block';
+      if (newDraftLabel) newDraftLabel.value = formatJetOrdinalLabel(currentEditingDrafts.length || 1);
+      if (newDraftDate) newDraftDate.value = formatDisplayDate(Date.now());
+      if (newDraftNote) newDraftNote.value = '';
+    } else if (draftModeBox) {
+      draftModeBox.style.display = 'none';
+    }
+
+    if (isPoetryCat) {
       try {
         const text = await extractPdfFullText(file);
         if (text && text.trim() && editPoetryText) {
@@ -6885,10 +7276,21 @@ function initEditForm() {
     }
   });
 
+  // Bascule d'affichage des champs nouveau jet vs remplacement dans #editModal
+  document.querySelectorAll('input[name="editPdfDraftMode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const fields = document.getElementById('editNewDraftFields');
+      const isNew = document.getElementById('editDraftModeNew')?.checked;
+      if (fields) fields.style.display = isNew ? 'block' : 'none';
+    });
+  });
+
   if (btnCancelEditPdf) {
     btnCancelEditPdf.addEventListener('click', () => {
       editFileInput.value = '';
       if (editStatusBox) editStatusBox.classList.remove('active');
+      const draftModeBox = document.getElementById('editPdfDraftModeBox');
+      if (draftModeBox) draftModeBox.style.display = 'none';
       if (currentEditingWriting) {
         const editPageCount = document.getElementById('editPageCount');
         const editWordCount = document.getElementById('editWordCount');
@@ -7001,8 +7403,75 @@ function initEditForm() {
       }
     }
 
+    // Synchronisation des jets (versions) pour les récits en prose
+    const isProse = !isPoetry && !isInteractive;
+    const isAddingNewDraft = isProse && newFile && (document.getElementById('editDraftModeNew')?.checked === true);
+    let draftsToSave = [];
+
+    if (isProse) {
+      draftsToSave = (Array.isArray(currentEditingDrafts) && currentEditingDrafts.length > 0)
+        ? currentEditingDrafts.map((d, idx) => ({
+            ...d,
+            label: (d.label && String(d.label).trim()) ? String(d.label).trim() : formatJetOrdinalLabel(idx),
+            date: (d.date && String(d.date).trim()) ? String(d.date).trim() : currentEditingWriting.displayDate
+          }))
+        : getWritingDrafts(currentEditingWriting).map(d => ({ ...d }));
+
+      // Si l'utilisateur a modifié le champ principal "Date de publication affichée",
+      // et n'a pas directement vidé la date du jet #0, garder la cohérence avec le jet le plus ancien
+      if (draftsToSave[0]) {
+        if (customDate && draftsToSave[0].date !== customDate && draftsToSave.length === 1) {
+          draftsToSave[0].date = customDate;
+        }
+        // Règle : la date de la carte est TOUJOURS celle du jet le plus ancien
+        currentEditingWriting.displayDate = draftsToSave[0].date || currentEditingWriting.displayDate;
+      }
+
+      // Si aucun nouveau fichier n'est uploadé, s'assurer que le PDF actif pointe bien sur le jet le plus récent
+      if (!newFile && draftsToSave.length > 0) {
+        const latest = draftsToSave[draftsToSave.length - 1];
+        if (latest.pdfUrl) currentEditingWriting.pdfUrl = latest.pdfUrl;
+        if (latest.pdfFileName) currentEditingWriting.pdfFileName = latest.pdfFileName;
+        if (latest.pdfFileSize) currentEditingWriting.pdfFileSize = latest.pdfFileSize;
+      }
+    }
+
     try {
       await dbSaveWriting(currentEditingWriting, newFile);
+
+      // Finalisation de l'historique des jets une fois le nouveau PDF uploadé sur Supabase
+      if (isProse && draftsToSave.length > 0) {
+        if (newFile) {
+          if (isAddingNewDraft) {
+            const newLabel = (document.getElementById('editNewDraftLabel')?.value || '').trim() || formatJetOrdinalLabel(draftsToSave.length);
+            const newDate = (document.getElementById('editNewDraftDate')?.value || '').trim() || formatDisplayDate(Date.now());
+            const newNote = (document.getElementById('editNewDraftNote')?.value || '').trim();
+            draftsToSave.push({
+              id: `jet_${Date.now()}`,
+              label: newLabel,
+              date: newDate,
+              note: newNote,
+              pdfUrl: currentEditingWriting.pdfUrl || '',
+              pdfFileName: newFile.name,
+              pdfFileSize: formatFileSize(newFile.size),
+              uploadedAt: Date.now()
+            });
+          } else {
+            // Remplacement silencieux du jet le plus récent
+            const lastIdx = draftsToSave.length - 1;
+            draftsToSave[lastIdx] = {
+              ...draftsToSave[lastIdx],
+              pdfUrl: currentEditingWriting.pdfUrl || draftsToSave[lastIdx].pdfUrl || '',
+              pdfFileName: newFile.name,
+              pdfFileSize: formatFileSize(newFile.size),
+              uploadedAt: Date.now()
+            };
+          }
+        }
+        currentEditingWriting.drafts = draftsToSave;
+        setWritingDrafts(currentEditingWriting.id, draftsToSave);
+        await syncSiteSettingsToCloud(false);
+      }
 
       // Mise à jour des applications exécutables pour la fiction interactive
       if (isInteractive) {
@@ -7715,6 +8184,7 @@ function getAllCurrentSiteSettings() {
     favoriteWritingIds: favoriteWritingIds,
     favoriteCustomBadges: favoriteCustomBadges,
     interactiveReleases: getInteractiveReleasesSettings(),
+    writingDrafts: getAllWritingDraftsSettings(),
     updatedAt: updatedAt
   };
 }
@@ -7767,6 +8237,9 @@ function applyAllSiteSettings(settings, saveToLocal = true) {
     }
     if (settings.interactiveReleases !== undefined && typeof settings.interactiveReleases === 'object') {
       saveInteractiveReleasesSettings(settings.interactiveReleases);
+    }
+    if (settings.writingDrafts !== undefined && typeof settings.writingDrafts === 'object') {
+      saveAllWritingDraftsSettings(settings.writingDrafts);
     }
     if (settings.customThemes !== undefined) {
       if (settings.customThemes && typeof settings.customThemes === 'object') {

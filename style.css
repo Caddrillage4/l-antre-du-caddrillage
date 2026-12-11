@@ -5793,6 +5793,274 @@ body.theme-halloween .pdfjs-reader-viewport {
   }
 }
 
+/* =========================================================
+   SYSTÈME DE JETS (VERSIONS / BROUILLONS DES ÉCRITS)
+   ========================================================= */
+
+.btn-drafts-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-drafts-toggle.active {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.card-drafts-drawer {
+  display: none;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  margin-top: 12px;
+  animation: fadeInApps 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-drafts-drawer.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-drafts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.card-drafts-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.card-drafts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draft-row-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.draft-row-item.is-latest {
+  border-color: var(--border-strong);
+}
+
+.draft-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.draft-row-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.draft-row-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.draft-row-date {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.draft-row-badge-latest {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.draft-row-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.draft-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-draft-action {
+  padding: 5px 11px !important;
+  font-size: 0.82rem !important;
+  min-height: 28px;
+}
+
+/* Sélecteur de jet dans la barre du lecteur PDF */
+.pdf-draft-selector-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pdf-draft-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  max-width: 240px;
+}
+
+/* Éditeur des jets dans l'Espace personnel */
+.edit-draft-mode-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-draft-mode-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.edit-draft-mode-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edit-draft-radio-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.edit-draft-radio-label input {
+  margin-top: 3px;
+}
+
+.edit-new-draft-fields {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.edit-new-draft-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.edit-drafts-manager-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-drafts-manager-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.edit-drafts-manager-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.edit-drafts-manager-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.edit-drafts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-draft-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-draft-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.edit-draft-item-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .edit-new-draft-grid,
+  .edit-draft-item-grid {
+    grid-template-columns: 1fr;
+  }
+  .draft-row-actions {
+    width: 100%;
+  }
+  .draft-row-actions > button {
+    flex: 1;
+  }
+}
+
+
 
 
 

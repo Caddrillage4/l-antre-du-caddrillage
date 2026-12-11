@@ -1,13 +1,64 @@
 {
-  "totalVisits": 61,
-  "totalReads": 13,
+  "totalVisits": 64,
+  "totalReads": 15,
   "totalDownloads": 0,
   "writingViews": {
     "1791902266299": 3,
-    "1791901440778": 7,
-    "1793364349676": 3
+    "1791901440778": 8,
+    "1793364349676": 3,
+    "1791983268500": 1
   },
   "events": [
+    {
+      "id": "evt_1796993592739_7me7z",
+      "type": "read_pdf",
+      "title": "Une extinction de plus",
+      "writingId": "1791901440778",
+      "category": "nouvelle-longue",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796993592739
+    },
+    {
+      "id": "evt_1796993575624_peezp",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796993575624
+    },
+    {
+      "id": "evt_1796993540976_v5bkl",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796993540976
+    },
+    {
+      "id": "evt_1796910156972_kvzvh",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1796910156972
+    },
+    {
+      "id": "evt_1796910119450_xfydo",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796910119450
+    },
     {
       "id": "evt_1796909478735_3im2a",
       "type": "read_pdf",
@@ -750,5 +801,5 @@
     }
   ],
   "lastUpdated": 1792081492210,
-  "updatedAt": 1796909478910
+  "updatedAt": 1796993592952
 }

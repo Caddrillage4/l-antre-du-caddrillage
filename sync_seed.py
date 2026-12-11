@@ -33,8 +33,9 @@ def sync_seed():
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode())
             
-        # Récupération de la configuration pour les releases des fictions interactives
+        # Récupération de la configuration pour les releases et les jets (versions)
         interactive_releases = {}
+        writing_drafts = {}
         try:
             settings_url = f"{SUPABASE_URL}/storage/v1/object/public/pdfs/site_settings.json"
             req_settings = urllib.request.Request(settings_url, headers={
@@ -44,11 +45,14 @@ def sync_seed():
             with urllib.request.urlopen(req_settings, timeout=6) as resp_s:
                 settings_data = json.loads(resp_s.read().decode())
                 interactive_releases = settings_data.get("interactiveReleases", {})
+                writing_drafts = settings_data.get("writingDrafts", {})
         except Exception:
             if os.path.exists(settings_output_path):
                 try:
                     with open(settings_output_path, "r", encoding="utf-8") as f_s:
-                        interactive_releases = json.load(f_s).get("interactiveReleases", {})
+                        local_settings = json.load(f_s)
+                        interactive_releases = local_settings.get("interactiveReleases", {})
+                        writing_drafts = local_settings.get("writingDrafts", {})
                 except Exception:
                     pass
 
@@ -82,6 +86,8 @@ def sync_seed():
 
             if item_id in interactive_releases:
                 writing_dict["appReleases"] = interactive_releases[item_id]
+            if item_id in writing_drafts:
+                writing_dict["drafts"] = writing_drafts[item_id]
 
             formatted.append(writing_dict)
             
