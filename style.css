@@ -5647,6 +5647,35 @@ body.theme-galaxie .writing-badge-favorite {
   margin-left: auto;
 }
 
+/* Curseur & rendu Mode sombre du lecteur PDF */
+.pdf-dark-mode-toggle {
+  padding: 4px 10px !important;
+  font-size: 0.84rem !important;
+  min-height: 30px;
+}
+
+.pdf-viewer-frame-container.pdf-dark-mode {
+  background: #0d0f14 !important;
+}
+
+.pdf-viewer-frame-container.pdf-dark-mode .pdfjs-reader-viewport {
+  background: #0d0f14 !important;
+}
+
+.pdf-viewer-frame-container.pdf-dark-mode .pdfjs-page-slot {
+  background: #17191f !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+}
+
+.pdf-viewer-frame-container.pdf-dark-mode .pdfjs-page-slot canvas,
+.pdf-viewer-frame-container.pdf-dark-mode .pdf-viewer-frame {
+  filter: invert(0.91) hue-rotate(180deg) contrast(0.94);
+}
+
+.pdf-viewer-frame-container.pdf-dark-mode .pdfjs-page-placeholder {
+  color: #9ca3af;
+}
+
 .pdfjs-reader-viewport {
   width: 100%;
   height: 100%;

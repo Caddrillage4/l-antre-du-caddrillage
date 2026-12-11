@@ -1,14 +1,44 @@
 {
-  "totalVisits": 64,
-  "totalReads": 15,
+  "totalVisits": 65,
+  "totalReads": 17,
   "totalDownloads": 0,
   "writingViews": {
     "1791902266299": 3,
     "1791901440778": 8,
     "1793364349676": 3,
-    "1791983268500": 1
+    "1791983268500": 3
   },
   "events": [
+    {
+      "id": "evt_1796994387079_kbjrm",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796994387079
+    },
+    {
+      "id": "evt_1796994375169_duiti",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796994375170
+    },
+    {
+      "id": "evt_1796994362320_ficre",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796994362320
+    },
     {
       "id": "evt_1796993592739_7me7z",
       "type": "read_pdf",
@@ -801,5 +831,5 @@
     }
   ],
   "lastUpdated": 1792081492210,
-  "updatedAt": 1796993592952
+  "updatedAt": 1796994387351
 }

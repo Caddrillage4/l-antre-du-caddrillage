@@ -3874,6 +3874,22 @@ function renderWritingCard(writing) {
 // 6. GESTION DES DOCUMENTS PDF (LECTEUR PDF.JS + REPRISE DE LECTURE)
 // =========================================================
 const READING_PROGRESS_STORAGE_KEY = 'caddrillage_reading_progress';
+const PDF_DARK_MODE_STORAGE_KEY = 'caddrillage_pdf_dark_mode';
+
+function isPdfDarkModeEnabled() {
+  return localStorage.getItem(PDF_DARK_MODE_STORAGE_KEY) === 'true';
+}
+
+function applyPdfDarkMode(enabled) {
+  const isOn = Boolean(enabled);
+  try {
+    localStorage.setItem(PDF_DARK_MODE_STORAGE_KEY, isOn ? 'true' : 'false');
+  } catch (e) {}
+  const checkbox = document.getElementById('togglePdfDarkMode');
+  if (checkbox) checkbox.checked = isOn;
+  const container = document.querySelector('#pdfReaderModal .pdf-viewer-frame-container');
+  if (container) container.classList.toggle('pdf-dark-mode', isOn);
+}
 
 let pdfReaderState = {
   writing: null,
@@ -3956,7 +3972,14 @@ function bindPdfReaderToolbarOnce() {
   const pageInput = document.getElementById('pdfCurrentPageInput');
   const zoomOutBtn = document.getElementById('pdfZoomOutBtn');
   const zoomInBtn = document.getElementById('pdfZoomInBtn');
+  const darkModeToggle = document.getElementById('togglePdfDarkMode');
   const viewportEl = document.getElementById('pdfJsReaderViewport');
+
+  if (darkModeToggle) {
+    darkModeToggle.addEventListener('change', () => {
+      applyPdfDarkMode(darkModeToggle.checked);
+    });
+  }
 
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
@@ -4216,7 +4239,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
 
   if (!window.pdfjsLib || !viewportEl || !pagesContainer) {
     setPdfJsOnlyControlsVisible(false);
-    if (toolbar) toolbar.style.display = hasDraftSelector ? 'flex' : 'none';
+    if (toolbar) toolbar.style.display = 'flex';
     if (viewportEl) viewportEl.style.display = 'none';
     if (iframe) {
       iframe.style.display = 'block';
@@ -4245,9 +4268,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
   if (hintEl) hintEl.textContent = '';
 
   try {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = navigator.onLine
-      ? 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
-      : 'libs/pdf.worker.min.js';
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
 
     let loadingTask;
     const activeBlob = (pdfReaderState.draft && pdfReaderState.draft.pdfBlob) || (!pdfSrc && writing.pdfBlob ? writing.pdfBlob : null);
@@ -4316,7 +4337,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
     console.warn('Fallback vers lecteur iframe natif (PDF.js indisponible ou erreur):', err);
     if (token !== pdfReaderState.sessionToken) return;
     setPdfJsOnlyControlsVisible(false);
-    if (toolbar) toolbar.style.display = hasDraftSelector ? 'flex' : 'none';
+    if (toolbar) toolbar.style.display = 'flex';
     if (viewportEl) viewportEl.style.display = 'none';
     if (iframe) {
       iframe.style.display = 'block';
@@ -4337,6 +4358,7 @@ function openPdfReader(writing, targetDraft = null) {
   const draftSelect = document.getElementById('pdfDraftSelector');
 
   bindPdfReaderToolbarOnce();
+  applyPdfDarkMode(isPdfDarkModeEnabled());
 
   // Sauvegarder la page du jet précédent si on bascule directement d'un jet à l'autre
   if (pdfReaderState.writing && !pdfReaderState.resumePromptActive && pdfReaderState.currentPage > 1) {
@@ -6595,12 +6617,14 @@ function initAdminExport() {
       const folderNouvelleLongue = zip.folder('Nouvelles longues');
       const folderRoman = zip.folder('Romans');
       const folderPoesie = zip.folder('Poésies');
+      const folderInteractive = zip.folder('Fictions interactives');
 
       const foldersMap = {
         'nouvelle': folderNouvelle,
         'nouvelle-longue': folderNouvelleLongue,
         'roman': folderRoman,
-        'poesie': folderPoesie
+        'poesie': folderPoesie,
+        'fiction-interactive': folderInteractive
       };
 
       // Fichier sommaire / index de l'archive
@@ -6619,16 +6643,20 @@ function initAdminExport() {
 
       const usedFileNames = new Set();
 
+      const sanitizeZipName = (str, fallback) => {
+        const cleaned = String(str || '').replace(/[/\\?%*:|"<>]/g, '_').replace(/\s+/g, ' ').trim();
+        return cleaned || fallback;
+      };
+
       for (let i = 0; i < writings.length; i++) {
         const w = writings[i];
         if (btnText) btnText.textContent = `Téléchargement (${i + 1}/${writings.length})...`;
 
         const targetFolder = foldersMap[w.category] || zip.folder(CATEGORIES_LABELS[w.category] || 'Autres');
         const rawTitle = (w.title || 'Ecrit_sans_titre').trim();
-        let safeBaseName = rawTitle.replace(/[/\\?%*:|"<>]/g, '_').trim();
-        if (!safeBaseName) safeBaseName = `ecrit_${w.id}`;
+        const safeBaseName = sanitizeZipName(rawTitle, `ecrit_${w.id}`);
 
-        // Évite les collisions de nom de fichier
+        // Évite les collisions de nom de fichier / dossier
         let uniqueName = safeBaseName;
         let counter = 2;
         while (usedFileNames.has(`${w.category}/${uniqueName.toLowerCase()}`)) {
@@ -6639,46 +6667,119 @@ function initAdminExport() {
 
         // Ajout au sommaire
         const catLabel = CATEGORIES_LABELS[w.category] || w.category;
+        const isProse = isProseDraftEligible(w);
+        const drafts = isProse ? getWritingDrafts(w) : [];
+
         summaryContent += `• [${catLabel}] ${rawTitle}\n`;
-        if (w.displayDate) summaryContent += `  Date affichée : ${w.displayDate}\n`;
+        const displayDateSummary = (isProse && drafts[0] && drafts[0].date) ? drafts[0].date : w.displayDate;
+        if (displayDateSummary) summaryContent += `  Date d'origine : ${displayDateSummary}\n`;
         if (w.pageCount) summaryContent += `  Pages : ${w.pageCount}\n`;
         if (w.readingTime) summaryContent += `  Temps estimé : ${w.readingTime}\n`;
         if (w.tags && w.tags.length > 0) summaryContent += `  Tags : ${w.tags.join(', ')}\n`;
         if (w.summary) summaryContent += `  Résumé : ${w.summary.replace(/\n+/g, ' ')}\n`;
-        summaryContent += `\n`;
 
-        // 1. Récupération du PDF si disponible
-        let pdfData = null;
+        if (isProse) {
+          // Dossier dédié par récit contenant tous ses jets (Jet 1, Jet 2, ...)
+          const writingSubFolder = targetFolder.folder(uniqueName);
+          const usedDraftFileNames = new Set();
 
-        if (w.pdfBlob instanceof Blob) {
-          try {
-            pdfData = await w.pdfBlob.arrayBuffer();
-          } catch (e) {
-            console.warn('Erreur lecture pdfBlob local pour export:', w.title, e);
-          }
-        }
+          summaryContent += `  Jets (${drafts.length}) :\n`;
 
-        if (!pdfData && w.pdfUrl) {
-          try {
-            const resp = await fetch(w.pdfUrl);
-            if (resp.ok) {
-              pdfData = await resp.arrayBuffer();
+          for (let dIdx = 0; dIdx < drafts.length; dIdx++) {
+            const draft = drafts[dIdx];
+            const draftLabelSafe = sanitizeZipName(draft.label || formatJetOrdinalLabel(dIdx), `Jet_${dIdx + 1}`);
+            const draftDateSafe = draft.date ? sanitizeZipName(draft.date, '') : '';
+            const baseJetName = draftDateSafe
+              ? `Jet ${dIdx + 1} - ${draftLabelSafe} (${draftDateSafe})`
+              : `Jet ${dIdx + 1} - ${draftLabelSafe}`;
+
+            let jetFileName = baseJetName;
+            let jCounter = 2;
+            while (usedDraftFileNames.has(jetFileName.toLowerCase())) {
+              jetFileName = `${baseJetName}_${jCounter}`;
+              jCounter++;
             }
-          } catch (fetchErr) {
-            console.warn('Erreur téléchargement distant PDF pour export:', w.title, fetchErr);
+            usedDraftFileNames.add(jetFileName.toLowerCase());
+
+            summaryContent += `    - Jet ${dIdx + 1} (${draft.label || formatJetOrdinalLabel(dIdx)} — ${draft.date || 'Date non précisée'})${draft.note ? ` : ${draft.note}` : ''}\n`;
+
+            let draftPdfData = null;
+            const candidateBlob = draft.pdfBlob || (dIdx === drafts.length - 1 ? w.pdfBlob : null);
+            if (candidateBlob instanceof Blob) {
+              try {
+                draftPdfData = await candidateBlob.arrayBuffer();
+              } catch (e) {
+                console.warn('Erreur lecture blob jet pour export:', w.title, draft.label, e);
+              }
+            }
+
+            const candidateUrl = draft.pdfUrl || (dIdx === drafts.length - 1 ? w.pdfUrl : '');
+            if (!draftPdfData && candidateUrl) {
+              try {
+                const resp = await fetch(candidateUrl);
+                if (resp.ok) {
+                  draftPdfData = await resp.arrayBuffer();
+                }
+              } catch (fetchErr) {
+                console.warn('Erreur téléchargement distant jet PDF pour export:', w.title, draft.label, fetchErr);
+              }
+            }
+
+            if (draftPdfData) {
+              writingSubFolder.file(`${jetFileName}.pdf`, draftPdfData);
+            }
           }
-        }
+          summaryContent += `\n`;
+        } else if (w.category === 'poesie') {
+          summaryContent += `\n`;
+          // Poésie : PDF + texte .txt dans Poésies/
+          let pdfData = null;
+          if (w.pdfBlob instanceof Blob) {
+            try { pdfData = await w.pdfBlob.arrayBuffer(); } catch (e) {}
+          }
+          if (!pdfData && w.pdfUrl) {
+            try {
+              const resp = await fetch(w.pdfUrl);
+              if (resp.ok) pdfData = await resp.arrayBuffer();
+            } catch (e) {}
+          }
+          if (pdfData) {
+            targetFolder.file(`${uniqueName}.pdf`, pdfData);
+          }
 
-        if (pdfData) {
-          targetFolder.file(`${uniqueName}.pdf`, pdfData);
-        }
-
-        // 2. Pour la poésie : exporter également le texte poétique en .txt
-        if (w.category === 'poesie') {
           const text = (w.poetryText || w.summary || '').trim();
           if (text) {
             const poemFileContent = `${rawTitle}\n${'='.repeat(rawTitle.length)}\n\n${text}\n`;
             targetFolder.file(`${uniqueName}.txt`, poemFileContent);
+          }
+        } else if (w.category === 'fiction-interactive') {
+          summaryContent += `\n`;
+          // Fiction interactive : sous-dossier dédié avec son archive .zip / .html et source .twee
+          const interactiveSubFolder = targetFolder.folder(uniqueName);
+          let gameData = null;
+          let gameExt = (w.pdfUrl && w.pdfUrl.toLowerCase().endsWith('.zip')) || w.zipFileName ? 'zip' : 'html';
+
+          if (w.zipBlob instanceof Blob) {
+            try { gameData = await w.zipBlob.arrayBuffer(); gameExt = 'zip'; } catch (e) {}
+          } else if (w.pdfBlob instanceof Blob) {
+            try { gameData = await w.pdfBlob.arrayBuffer(); } catch (e) {}
+          }
+
+          if (!gameData && w.pdfUrl) {
+            try {
+              const resp = await fetch(w.pdfUrl);
+              if (resp.ok) gameData = await resp.arrayBuffer();
+            } catch (e) {}
+          }
+
+          if (gameData) {
+            interactiveSubFolder.file(`${uniqueName}.${gameExt}`, gameData);
+          } else if (w.htmlContent) {
+            interactiveSubFolder.file(`${uniqueName}.html`, w.htmlContent);
+          }
+
+          if (w.tweeContent) {
+            interactiveSubFolder.file(`${uniqueName}.twee`, w.tweeContent);
           }
         }
       }

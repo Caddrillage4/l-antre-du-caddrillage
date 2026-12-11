@@ -1189,6 +1189,8 @@ body.theme-os95 .modal-backdrop {
   -webkit-backdrop-filter: none !important;
   z-index: 2000 !important;
   isolation: isolate;
+  animation: none !important;
+  opacity: 1 !important;
 }
 
 body.theme-os95 .edit-drafts-manager-box,
@@ -1211,6 +1213,8 @@ body.theme-os95 .modal-container {
   border-bottom: 2px solid #000000 !important;
   box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080, 4px 4px 0 rgba(0, 0, 0, 0.55) !important;
   padding: 2px !important;
+  animation: none !important;
+  opacity: 1 !important;
 }
 
 body.theme-os95 .modal-header {
@@ -1307,6 +1311,16 @@ body.theme-os95 .pdf-page-input {
 
 body.theme-os95 .pdfjs-reader-viewport {
   background: #808080 !important;
+}
+
+body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode,
+body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode .pdfjs-reader-viewport {
+  background: #101216 !important;
+}
+
+body.theme-os95 .pdf-dark-mode-toggle {
+  padding: 2px 6px !important;
+  min-height: 26px;
 }
 
 body.theme-os95 .pdfjs-page-slot {

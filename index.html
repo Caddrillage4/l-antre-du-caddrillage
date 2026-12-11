@@ -538,7 +538,7 @@
                   <span id="exportAllBtnText">Exporter tous les écrits (.zip)</span>
                 </button>
                 <p class="export-hint">
-                  Télécharge une archive ZIP contenant l'ensemble de vos écrits classés par dossiers de catégories (Romans, Nouvelles, Poésies) avec leurs fichiers PDF et textes.
+                  Télécharge une archive ZIP classée par catégories (Nouvelles, Nouvelles longues, Romans, Poésies, Fictions interactives), avec un sous-dossier par récit contenant l'ensemble de ses jets (Jet 1, Jet 2...).
                 </p>
               </div>
             </div>
@@ -1135,6 +1135,14 @@
           <label for="pdfDraftSelector" class="pdf-draft-selector-label">Jet :</label>
           <select id="pdfDraftSelector" class="pdf-draft-select" aria-label="Choisir le jet à consulter"></select>
         </div>
+
+        <label class="reading-time-toggle pdf-dark-mode-toggle" id="pdfDarkModeToggleLabel" title="Inverser le fond blanc des pages pour une lecture nocturne reposante">
+          <input type="checkbox" id="togglePdfDarkMode" class="reading-toggle-input" aria-label="Mode sombre du lecteur PDF">
+          <span class="reading-toggle-switch">
+            <span class="reading-toggle-handle"></span>
+          </span>
+          <span class="reading-toggle-text">Mode sombre</span>
+        </label>
 
         <div class="pdf-toolbar-status pdfjs-only-group" id="pdfProgressSavedHint" aria-live="polite"></div>
       </div>
