@@ -6687,11 +6687,10 @@ function initAdminExport() {
 
           for (let dIdx = 0; dIdx < drafts.length; dIdx++) {
             const draft = drafts[dIdx];
-            const draftLabelSafe = sanitizeZipName(draft.label || formatJetOrdinalLabel(dIdx), `Jet_${dIdx + 1}`);
             const draftDateSafe = draft.date ? sanitizeZipName(draft.date, '') : '';
             const baseJetName = draftDateSafe
-              ? `Jet ${dIdx + 1} - ${draftLabelSafe} (${draftDateSafe})`
-              : `Jet ${dIdx + 1} - ${draftLabelSafe}`;
+              ? `${uniqueName} Jet ${dIdx + 1} (${draftDateSafe})`
+              : `${uniqueName} Jet ${dIdx + 1}`;
 
             let jetFileName = baseJetName;
             let jCounter = 2;

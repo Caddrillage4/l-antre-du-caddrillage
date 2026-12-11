@@ -1,5 +1,5 @@
 {
-  "totalVisits": 65,
+  "totalVisits": 67,
   "totalReads": 17,
   "totalDownloads": 0,
   "writingViews": {
@@ -9,6 +9,26 @@
     "1791983268500": 3
   },
   "events": [
+    {
+      "id": "evt_1796994724964_3hlrk",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1796994724964
+    },
+    {
+      "id": "evt_1796994689423_8ezg1",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1796994689423
+    },
     {
       "id": "evt_1796994387079_kbjrm",
       "type": "read_pdf",
@@ -831,5 +851,5 @@
     }
   ],
   "lastUpdated": 1792081492210,
-  "updatedAt": 1796994387351
+  "updatedAt": 1796994725741
 }
