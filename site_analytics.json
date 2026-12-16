@@ -1,855 +1,181 @@
 {
-  "totalVisits": 67,
-  "totalReads": 17,
+  "totalVisits": 15,
+  "totalReads": 3,
   "totalDownloads": 0,
   "writingViews": {
-    "1791902266299": 3,
-    "1791901440778": 8,
-    "1793364349676": 3,
-    "1791983268500": 3
+    "qa_test_odt_local": 3
   },
   "events": [
     {
-      "id": "evt_1796994724964_3hlrk",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796994724964
-    },
-    {
-      "id": "evt_1796994689423_8ezg1",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796994689423
-    },
-    {
-      "id": "evt_1796994387079_kbjrm",
+      "id": "evt_1797439128144_zzu55",
       "type": "read_pdf",
-      "title": "Drôle d'Halloween pour Johnny Falcon",
-      "writingId": "1791983268500",
+      "title": "Brouillon Béta-Lecture",
+      "writingId": "qa_test_odt_local",
       "category": "nouvelle",
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796994387079
+      "timestamp": 1797439128144
     },
     {
-      "id": "evt_1796994375169_duiti",
+      "id": "evt_1797439112117_8k4au",
       "type": "read_pdf",
-      "title": "Drôle d'Halloween pour Johnny Falcon",
-      "writingId": "1791983268500",
+      "title": "Brouillon Béta-Lecture",
+      "writingId": "qa_test_odt_local",
       "category": "nouvelle",
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796994375170
+      "timestamp": 1797439112117
     },
     {
-      "id": "evt_1796994362320_ficre",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796994362320
-    },
-    {
-      "id": "evt_1796993592739_7me7z",
+      "id": "evt_1797439096465_a497f",
       "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796993592739
-    },
-    {
-      "id": "evt_1796993575624_peezp",
-      "type": "read_pdf",
-      "title": "Drôle d'Halloween pour Johnny Falcon",
-      "writingId": "1791983268500",
+      "title": "Brouillon Béta-Lecture",
+      "writingId": "qa_test_odt_local",
       "category": "nouvelle",
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796993575624
+      "timestamp": 1797439096465
     },
     {
-      "id": "evt_1796993540976_v5bkl",
+      "id": "evt_1797438930905_y4mnt",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796993540976
+      "timestamp": 1797438930905
     },
     {
-      "id": "evt_1796910156972_kvzvh",
+      "id": "evt_1797385444944_k6hbr",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797385444944
+    },
+    {
+      "id": "evt_1797349937977_zgqd1",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797349937977
+    },
+    {
+      "id": "evt_1797349935104_e03gu",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Mobile",
       "source": "Lien direct",
-      "timestamp": 1796910156972
+      "timestamp": 1797349935104
     },
     {
-      "id": "evt_1796910119450_xfydo",
+      "id": "evt_1797349029147_xrcnq",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796910119450
+      "timestamp": 1797349029147
     },
     {
-      "id": "evt_1796909478735_3im2a",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796909478735
-    },
-    {
-      "id": "evt_1796909466718_6rm62",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796909466718
-    },
-    {
-      "id": "evt_1796909444547_kfotj",
+      "id": "evt_1797336447700_q0szq",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796909444547
+      "timestamp": 1797336447700
     },
     {
-      "id": "evt_1796867307855_4vxsc",
+      "id": "evt_1797331037930_b83l7",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796867307855
+      "timestamp": 1797331037930
     },
     {
-      "id": "evt_1796867251694_5p9xc",
+      "id": "evt_1797330868189_ky4og",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796867251694
+      "timestamp": 1797330868189
     },
     {
-      "id": "evt_1796844914058_9guom",
+      "id": "evt_1797301830261_1t9aa",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796844914058
+      "timestamp": 1797301830261
     },
     {
-      "id": "evt_1796819269758_10yr7",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796819269758
-    },
-    {
-      "id": "evt_1796806692291_4moag",
+      "id": "evt_1797265075434_lcrj5",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Mobile",
       "source": "Lien direct",
-      "timestamp": 1796806692291
+      "timestamp": 1797265075434
     },
     {
-      "id": "evt_1796782754083_nzei3",
-      "type": "play_fiction",
-      "title": "Milles et une raisons de ne jamais écrire",
-      "writingId": "1793364349676",
-      "category": "fiction-interactive",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796782754083
-    },
-    {
-      "id": "evt_1796782750443_vdkv8",
+      "id": "evt_1797227374276_gfn16",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796782750444
+      "timestamp": 1797227374276
     },
     {
-      "id": "evt_1796763854324_fib1k",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796763854324
-    },
-    {
-      "id": "evt_1796759219701_nqyz8",
+      "id": "evt_1797216637720_quxaf",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Mobile",
       "source": "Lien direct",
-      "timestamp": 1796759219701
+      "timestamp": 1797216637720
     },
     {
-      "id": "evt_1796758414902_tkaex",
+      "id": "evt_1797216196206_nosh5",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796758414902
+      "timestamp": 1797216196206
     },
     {
-      "id": "evt_1796757709084_cm4bp",
+      "id": "evt_1797212686410_5jwnd",
       "type": "visit",
       "title": "Visite de la vitrine",
       "writingId": null,
       "category": null,
       "device": "Ordinateur",
       "source": "Lien direct",
-      "timestamp": 1796757709084
-    },
-    {
-      "id": "evt_1796757446626_v63vt",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796757446626
-    },
-    {
-      "id": "evt_1796663312243_064es",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796663312243
-    },
-    {
-      "id": "evt_1796644783539_7ejqh",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796644783539
-    },
-    {
-      "id": "evt_1796490059740_mrsa5",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796490059740
-    },
-    {
-      "id": "evt_1796490030953_aej06",
-      "type": "read_pdf",
-      "title": "L'inspecteur Fletcher Hobbles et l'affaire du Flubridge",
-      "writingId": "1791902266299",
-      "category": "roman",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796490030957
-    },
-    {
-      "id": "evt_1796489773173_8g9ka",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796489773173
-    },
-    {
-      "id": "evt_1796487120852_cojwv",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796487120852
-    },
-    {
-      "id": "evt_1796472701673_w2sa5",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796472701674
-    },
-    {
-      "id": "evt_1796472666175_elnxo",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796472666175
-    },
-    {
-      "id": "evt_1796430897364_8q10v",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796430897364
-    },
-    {
-      "id": "evt_1796423078469_sgzp1",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796423078469
-    },
-    {
-      "id": "evt_1796291264885_1i64r",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1796291264885
-    },
-    {
-      "id": "evt_1796291258408_m00lw",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796291258408
-    },
-    {
-      "id": "evt_1796221462564_ahta6",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1796221462564
-    },
-    {
-      "id": "evt_1795790589142_pqosj",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1795790589142
-    },
-    {
-      "id": "evt_1795790527061_a8cj0",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795790527061
-    },
-    {
-      "id": "evt_1795388052503_1ggfh",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795388052503
-    },
-    {
-      "id": "evt_1795380345044_r92k6",
-      "type": "play_fiction",
-      "title": "Projet Pelfort (Démo)",
-      "writingId": "1793364349676",
-      "category": "fiction-interactive",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795380345047
-    },
-    {
-      "id": "evt_1795341980608_n91eu",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795341980608
-    },
-    {
-      "id": "evt_1795339387204_yvfbz",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795339387204
-    },
-    {
-      "id": "evt_1795320101353_vl882",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795320101353
-    },
-    {
-      "id": "evt_1795300989496_6cefa",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1795300989496
-    },
-    {
-      "id": "evt_1795300972927_8i0f7",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1795300972927
-    },
-    {
-      "id": "evt_1795251112355_q4rxy",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795251112355
-    },
-    {
-      "id": "evt_1795112106449_fzy5b",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795112106449
-    },
-    {
-      "id": "evt_1795073622816_1f3mt",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Google",
-      "timestamp": 1795073622816
-    },
-    {
-      "id": "evt_1795036093670_mhfeu",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1795036093670
-    },
-    {
-      "id": "evt_1794970632995_eora8",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794970632995
-    },
-    {
-      "id": "evt_1794946940422_t2x7v",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794946940422
-    },
-    {
-      "id": "evt_1794892176867_05on4",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794892176867
-    },
-    {
-      "id": "evt_1794802391922_57zce",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794802391922
-    },
-    {
-      "id": "evt_1794793931119_13t9q",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794793931119
-    },
-    {
-      "id": "evt_1794712584896_bwkfn",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794712584896
-    },
-    {
-      "id": "evt_1794706989810_0shbv",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794706989810
-    },
-    {
-      "id": "evt_1794675878792_jt2lk",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794675878792
-    },
-    {
-      "id": "evt_1794672609291_zhzf5",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794672609291
-    },
-    {
-      "id": "evt_1794672595475_wulg2",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794672595475
-    },
-    {
-      "id": "evt_1794622663963_qta4s",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794622663964
-    },
-    {
-      "id": "evt_1794532702005_epubp",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794532702006
-    },
-    {
-      "id": "evt_1794499811761_xa08o",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794499811761
-    },
-    {
-      "id": "evt_1794499795842_g6jty",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794499795842
-    },
-    {
-      "id": "evt_1794496228712_dyh2h",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794496228712
-    },
-    {
-      "id": "evt_1794496103637_0tv7f",
-      "type": "play_fiction",
-      "title": "Projet Pelfort (Démo)",
-      "writingId": "1793364349676",
-      "category": "fiction-interactive",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794496103637
-    },
-    {
-      "id": "evt_1794496077483_dbfy2",
-      "type": "read_pdf",
-      "title": "L'inspecteur Fletcher Hobbles et l'affaire du Flubridge",
-      "writingId": "1791902266299",
-      "category": "roman",
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794496077483
-    },
-    {
-      "id": "evt_1794496050175_0ab9e",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794496050175
-    },
-    {
-      "id": "evt_1794442744851_8ni7h",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794442744851
-    },
-    {
-      "id": "evt_1794356241415_v6aqy",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794356241415
-    },
-    {
-      "id": "evt_1794333136713_jnu2n",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794333136713
-    },
-    {
-      "id": "evt_1794333129782_8lusi",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794333129782
-    },
-    {
-      "id": "evt_1794269730635_m6rne",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794269730635
-    },
-    {
-      "id": "evt_1794253542906_rgyt3",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794253542908
-    },
-    {
-      "id": "evt_1794253537034_fro6q",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794253537034
-    },
-    {
-      "id": "evt_1794239114318_x29fv",
-      "type": "read_pdf",
-      "title": "Une extinction de plus",
-      "writingId": "1791901440778",
-      "category": "nouvelle-longue",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794239114318
-    },
-    {
-      "id": "evt_1794239015593_oyyqh",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794239015593
-    },
-    {
-      "id": "evt_1794238157337_8gdh6",
-      "type": "read_pdf",
-      "title": "L'inspecteur Fletcher Hobbles et l'affaire du Flubridge",
-      "writingId": "1791902266299",
-      "category": "roman",
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794238157337
-    },
-    {
-      "id": "evt_1794238120780_hjjyg",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794238120780
-    },
-    {
-      "id": "evt_1794237934736_0ppih",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794237934737
-    },
-    {
-      "id": "evt_1794230303487_iosne",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Mobile",
-      "source": "Lien direct",
-      "timestamp": 1794230303487
-    },
-    {
-      "id": "evt_1794179739495_sj1cr",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794179739495
-    },
-    {
-      "id": "evt_1794171280546_tvmlw",
-      "type": "visit",
-      "title": "Visite de la vitrine",
-      "writingId": null,
-      "category": null,
-      "device": "Ordinateur",
-      "source": "Lien direct",
-      "timestamp": 1794171280546
+      "timestamp": 1797212686410
     }
   ],
-  "lastUpdated": 1792081492210,
-  "updatedAt": 1796994725741
+  "updatedAt": 1797439128400
 }

@@ -409,6 +409,8 @@ body.theme-os95 .site-tagline {
 
 /* Masquer les SVG vectoriels modernes dans les boutons ciblés */
 body.theme-os95 #btnOpenAboutModal > svg,
+body.theme-os95 #btnOpenWorkshop > svg,
+body.theme-os95 #btnReturnFromWorkshop > svg,
 body.theme-os95 #btnOpenDownloadModal > svg,
 body.theme-os95 #btnOpenPersonalSpace > svg,
 body.theme-os95 #btnToggleSearch > svg,
@@ -432,6 +434,8 @@ body.theme-os95 #btnReturnShowcase > svg {
 
 /* Helper de base pour les icônes pixel-art injectées */
 body.theme-os95 #btnOpenAboutModal::before,
+body.theme-os95 #btnOpenWorkshop::before,
+body.theme-os95 #btnReturnFromWorkshop::before,
 body.theme-os95 #btnOpenDownloadModal::before,
 body.theme-os95 #btnOpenPersonalSpace::before,
 body.theme-os95 #btnToggleSearch::before,
@@ -471,12 +475,15 @@ body.theme-os95 .interactive-dl-item::before {
 
 /* Attribution précise des icônes (fichiers PelfortOS + pixel-art provisoires) */
 body.theme-os95 #btnOpenAboutModal::before { background-image: url('os95/icons/txt.png'); }
+body.theme-os95 #btnOpenWorkshop::before { background-image: url('os95/icons/atelier.svg'); }
+body.theme-os95 #btnReturnFromWorkshop::before { background-image: url('os95/icons/back.svg'); }
 body.theme-os95 #btnOpenDownloadModal::before { background-image: url('os95/icons/sysinfo.png'); }
 body.theme-os95 #btnOpenPersonalSpace::before { background-image: url('os95/icons/user.png'); }
 body.theme-os95 #btnToggleSearch::before { background-image: url('os95/icons/search.svg'); }
 body.theme-os95 .search-input-icon::before { background-image: url('os95/icons/search.svg'); }
 
 body.theme-os95 .btn-read::before { background-image: url('os95/icons/pdf.png'); }
+body.theme-os95 .btn-read.is-odt-doc::before { background-image: url('os95/icons/odt.svg'); }
 body.theme-os95 .btn-play-interactive::before { background-image: url('os95/icons/play.svg'); }
 body.theme-os95 .btn-download::before { background-image: url('os95/icons/download.svg'); }
 body.theme-os95 button[id^="btn-dl-html-"]::before { background-image: url('os95/icons/globe.svg'); }
@@ -1314,8 +1321,54 @@ body.theme-os95 .pdfjs-reader-viewport {
 }
 
 body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode,
-body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode .pdfjs-reader-viewport {
+body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode .pdfjs-reader-viewport,
+body.theme-os95 .pdf-viewer-frame-container.pdf-dark-mode .odt-reader-viewport {
   background: #101216 !important;
+}
+
+body.theme-os95 .odt-reader-viewport {
+  background: #808080 !important;
+}
+
+body.theme-os95 .odt-document-paper {
+  border-radius: 0 !important;
+  border: 1px solid #000000;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+body.theme-os95 .workshop-view {
+  padding: 0 14px 18px;
+}
+
+body.theme-os95 .workshop-header {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080 !important;
+  padding: 14px 16px !important;
+  margin-bottom: 12px !important;
+}
+
+body.theme-os95 .workshop-title {
+  color: #000080 !important;
+  font-size: 19px !important;
+}
+
+body.theme-os95 .badge-workshop-wip {
+  border-radius: 0 !important;
+  background: #ffff80 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
+}
+
+body.theme-os95 .edit-publish-workshop-banner {
+  border-radius: 0 !important;
+  background: #ffffe1 !important;
+  color: #000000 !important;
+  border: 1px solid #000000 !important;
 }
 
 body.theme-os95 .pdf-dark-mode-toggle {

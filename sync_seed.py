@@ -33,9 +33,10 @@ def sync_seed():
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode())
             
-        # Récupération de la configuration pour les releases et les jets (versions)
+        # Récupération de la configuration pour les releases, les jets et l'atelier
         interactive_releases = {}
         writing_drafts = {}
+        workshop_ids = set()
         try:
             settings_url = f"{SUPABASE_URL}/storage/v1/object/public/pdfs/site_settings.json"
             req_settings = urllib.request.Request(settings_url, headers={
@@ -46,6 +47,7 @@ def sync_seed():
                 settings_data = json.loads(resp_s.read().decode())
                 interactive_releases = settings_data.get("interactiveReleases", {})
                 writing_drafts = settings_data.get("writingDrafts", {})
+                workshop_ids = set(str(x) for x in (settings_data.get("workshopWritingIds") or []))
         except Exception:
             if os.path.exists(settings_output_path):
                 try:
@@ -53,6 +55,7 @@ def sync_seed():
                         local_settings = json.load(f_s)
                         interactive_releases = local_settings.get("interactiveReleases", {})
                         writing_drafts = local_settings.get("writingDrafts", {})
+                        workshop_ids = set(str(x) for x in (local_settings.get("workshopWritingIds") or []))
                 except Exception:
                     pass
 
@@ -88,6 +91,8 @@ def sync_seed():
                 writing_dict["appReleases"] = interactive_releases[item_id]
             if item_id in writing_drafts:
                 writing_dict["drafts"] = writing_drafts[item_id]
+            if item_id in workshop_ids:
+                writing_dict["isWorkshop"] = True
 
             formatted.append(writing_dict)
             

@@ -33,3 +33,5 @@ Pour remplacer une icône provisoire par la tienne faite main, il te suffit de r
 - `fullscreen.svg` — Plein écran
 - `back.svg` — Retour / Sortir
 - `drafts.svg` — Feuilles empilées (bouton Jets / versions d'un écrit)
+- `atelier.svg` — Cône de chantier (bouton Atelier des projets en cours)
+- `odt.svg` — Document texte bleu (fichiers LibreOffice `.odt`)
