@@ -6125,6 +6125,13 @@ body.theme-halloween .pdfjs-reader-viewport {
   min-width: 240px;
 }
 
+.workshop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .workshop-title {
   font-size: 1.55rem;
   font-weight: 800;

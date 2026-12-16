@@ -123,5 +123,10 @@
   "workshopWritingIds": [
     "1797439766097"
   ],
-  "updatedAt": 1797439767054
+  "abandonedWritingIds": [
+    "1797441484211",
+    "1797441373546"
+  ],
+  "abandonedNotes": {},
+  "updatedAt": 1797441485387
 }

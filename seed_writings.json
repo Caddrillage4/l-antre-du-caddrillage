@@ -1,5 +1,50 @@
 [
   {
+    "id": "1797441484211",
+    "title": "Best friends in a dreamcore",
+    "category": "nouvelle",
+    "summary": "Projet coopératif avec Thomas, abandonné",
+    "poetryText": "",
+    "tags": [
+      "Dreamcore",
+      "Contemplatif",
+      "Absurde"
+    ],
+    "displayDate": "Février 2026",
+    "pageCount": 14,
+    "wordCount": 4211,
+    "readingTime": "~21 min",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1797441484211_1797441484212.odt",
+    "pdfFileName": "bestfriend in a dreamcore corrigé .odt",
+    "pdfFileSize": "47.3 Ko",
+    "createdAt": 1797441484211,
+    "updatedAt": 1797441484211,
+    "isAbandoned": true
+  },
+  {
+    "id": "1797441373546",
+    "title": "Projet méta théâtre",
+    "category": "nouvelle",
+    "summary": "Projet de pièce de théâtre méta abandonné",
+    "poetryText": "",
+    "tags": [
+      "Théâtre",
+      "Méta",
+      "Absurde",
+      "Humour"
+    ],
+    "displayDate": "Juin 2026",
+    "pageCount": 7,
+    "wordCount": 2031,
+    "readingTime": "~10 min",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1797441373546_1797441373546.odt",
+    "pdfFileName": "projet théâtre corrigé.odt",
+    "pdfFileSize": "31.8 Ko",
+    "createdAt": 1797441373546,
+    "updatedAt": 1797441373546,
+    "isAbandoned": true
+  },
+  {
     "id": "1797439766097",
     "title": "Projet St-Gosselin",
     "category": "roman",

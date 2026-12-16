@@ -294,13 +294,22 @@
           <h2 class="workshop-title abandoned-title">Projets abandonnés (Privé)</h2>
           <p class="workshop-subtitle">Archives personnelles visibles uniquement une fois connecté — textes mis de côté, pistes inachevées et idées à recycler (.odt / .pdf).</p>
         </div>
-        <button type="button" class="btn-secondary btn-workshop-back" id="btnReturnFromAbandoned">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
-          <span>Retour à la vitrine</span>
-        </button>
+        <div class="workshop-header-actions">
+          <div class="sort-control">
+            <label for="abandonedSortSelect" class="sort-label">Trier :</label>
+            <select id="abandonedSortSelect" class="sort-select" aria-label="Ordre d'affichage des projets abandonnés">
+              <option value="desc">Du plus récent au plus ancien</option>
+              <option value="asc">Du plus ancien au plus récent</option>
+            </select>
+          </div>
+          <button type="button" class="btn-secondary btn-workshop-back" id="btnReturnFromAbandoned">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Retour à la vitrine</span>
+          </button>
+        </div>
       </div>
 
       <div class="showcase-grid" id="abandonedWritingsContainer">

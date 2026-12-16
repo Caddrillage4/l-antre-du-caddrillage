@@ -2412,6 +2412,16 @@ function initWorkshopNavigation() {
   if (btnReturnAb) {
     btnReturnAb.addEventListener('click', () => switchToShowcase());
   }
+
+  const abSortSelect = document.getElementById('abandonedSortSelect');
+  if (abSortSelect) {
+    abSortSelect.value = abandonedSortOrder;
+    abSortSelect.addEventListener('change', () => {
+      abandonedSortOrder = abSortSelect.value;
+      localStorage.setItem('caddrillage_abandoned_sort_order', abandonedSortOrder);
+      refreshAbandonedView();
+    });
+  }
 }
 
 // =========================================================
@@ -3700,7 +3710,12 @@ async function refreshWorkshopView() {
     const allWritings = await dbGetAllWritings();
     const workshopWritings = allWritings.filter(w => isWritingInWorkshop(w) && !isWritingAbandoned(w));
 
-    workshopWritings.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+    workshopWritings.sort((a, b) => {
+      const timeA = getWritingSortTimestamp(a);
+      const timeB = getWritingSortTimestamp(b);
+      if (timeA !== timeB) return timeB - timeA;
+      return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+    });
 
     if (workshopWritings.length === 0) {
       container.innerHTML = `
@@ -3745,6 +3760,8 @@ async function refreshWorkshopView() {
   }
 }
 
+let abandonedSortOrder = localStorage.getItem('caddrillage_abandoned_sort_order') || 'desc';
+
 async function refreshAbandonedView() {
   const container = document.getElementById('abandonedWritingsContainer');
   if (!container) return;
@@ -3758,7 +3775,22 @@ async function refreshAbandonedView() {
     const allWritings = await dbGetAllWritings();
     const abandonedWritings = allWritings.filter(w => isWritingAbandoned(w));
 
-    abandonedWritings.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+    const abSortSelect = document.getElementById('abandonedSortSelect');
+    if (abSortSelect && abSortSelect.value !== abandonedSortOrder) {
+      abSortSelect.value = abandonedSortOrder;
+    }
+
+    // Tri chronologique basé sur la date affichée (getWritingSortTimestamp), comme dans la vitrine
+    abandonedWritings.sort((a, b) => {
+      const timeA = getWritingSortTimestamp(a);
+      const timeB = getWritingSortTimestamp(b);
+      if (timeA !== timeB) {
+        return abandonedSortOrder === 'asc' ? (timeA - timeB) : (timeB - timeA);
+      }
+      const createdA = Number(a.createdAt) || 0;
+      const createdB = Number(b.createdAt) || 0;
+      return abandonedSortOrder === 'asc' ? (createdA - createdB) : (createdB - createdA);
+    });
 
     if (abandonedWritings.length === 0) {
       container.innerHTML = `
