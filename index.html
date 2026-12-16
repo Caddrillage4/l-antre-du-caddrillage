@@ -88,6 +88,15 @@
             <span class="workshop-btn-label">Atelier</span>
           </button>
 
+          <button type="button" class="btn-about-link btn-abandoned-link" id="btnOpenAbandoned" title="Archives privées : projets abandonnés (visible uniquement une fois connecté)" aria-label="Projets abandonnés" style="display: none;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+            <span class="abandoned-btn-label">Abandonnés</span>
+          </button>
+
           <button type="button" class="btn-about-link btn-app-link" id="btnOpenDownloadModal" title="Installer l'application hors-ligne (macOS, Windows, Linux...)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -274,6 +283,27 @@
       </div>
 
       <div class="showcase-grid" id="workshopWritingsContainer">
+        <!-- Rempli dynamiquement en JS -->
+      </div>
+    </section>
+
+    <!-- VUE 1C : PROJETS ABANDONNÉS (ARCHIVES PRIVÉES — UNIQUEMENT CONNECTÉ) -->
+    <section class="workshop-view abandoned-view" id="abandonedView" aria-hidden="true" style="display: none;">
+      <div class="workshop-header abandoned-header">
+        <div class="workshop-header-info">
+          <h2 class="workshop-title abandoned-title">Projets abandonnés (Privé)</h2>
+          <p class="workshop-subtitle">Archives personnelles visibles uniquement une fois connecté — textes mis de côté, pistes inachevées et idées à recycler (.odt / .pdf).</p>
+        </div>
+        <button type="button" class="btn-secondary btn-workshop-back" id="btnReturnFromAbandoned">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Retour à la vitrine</span>
+        </button>
+      </div>
+
+      <div class="showcase-grid" id="abandonedWritingsContainer">
         <!-- Rempli dynamiquement en JS -->
       </div>
     </section>
@@ -485,6 +515,27 @@
                   <span class="reading-toggle-handle"></span>
                 </span>
               </label>
+            </div>
+
+            <!-- Option Projets abandonnés (Archives privées, visible uniquement connecté) -->
+            <div class="form-group publish-abandoned-group" style="margin-top: 14px; padding: 14px 16px; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.4); border-radius: var(--radius-md);">
+              <label class="reading-time-toggle" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 1.25rem;">🗄️</span>
+                  <div>
+                    <strong style="color: var(--text); font-size: 0.95rem; display: block;">Placer dans les Projets abandonnés (Privé)</strong>
+                    <span style="font-size: 0.82rem; color: var(--text-muted); display: block;">Visible uniquement par vous une fois connecté (accepte .odt ou .pdf). Totalement masqué aux visiteurs, compteurs, stats et recherche.</span>
+                  </div>
+                </div>
+                <input type="checkbox" id="pubIsAbandoned" class="reading-toggle-input" aria-label="Placer dans les Projets abandonnés">
+                <span class="reading-toggle-switch">
+                  <span class="reading-toggle-handle"></span>
+                </span>
+              </label>
+              <div id="pubAbandonedNoteGroup" style="display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(148, 163, 184, 0.4);">
+                <label class="form-label" for="pubAbandonedNote" style="font-size: 0.84rem; margin-bottom: 4px;">Note d'abandon / mémo personnel (optionnel)</label>
+                <input type="text" id="pubAbandonedNote" class="form-input" placeholder="Ex : Piste bloquée au chapitre 3, idée de décor à recycler plus tard..." style="font-size: 0.88rem; padding: 6px 10px;">
+              </div>
             </div>
 
             <!-- Option Favori avec message personnalisable -->
@@ -1549,6 +1600,27 @@
                 <span class="reading-toggle-handle"></span>
               </span>
             </label>
+          </div>
+
+          <!-- Option Projets abandonnés (Archives privées) -->
+          <div class="form-group edit-abandoned-group" style="margin-top: 14px; padding: 14px 16px; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.4); border-radius: var(--radius-md);">
+            <label class="reading-time-toggle" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.25rem;">🗄️</span>
+                <div>
+                  <strong style="color: var(--text); font-size: 0.95rem; display: block;">Placer dans les Projets abandonnés (Privé)</strong>
+                  <span style="font-size: 0.82rem; color: var(--text-muted); display: block;">Visible uniquement par vous une fois connecté (accepte .odt ou .pdf). Masqué aux visiteurs.</span>
+                </div>
+              </div>
+              <input type="checkbox" id="editIsAbandoned" class="reading-toggle-input" aria-label="Placer dans les Projets abandonnés">
+              <span class="reading-toggle-switch">
+                <span class="reading-toggle-handle"></span>
+              </span>
+            </label>
+            <div id="editAbandonedNoteGroup" style="display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(148, 163, 184, 0.4);">
+              <label class="form-label" for="editAbandonedNote" style="font-size: 0.84rem; margin-bottom: 4px;">Note d'abandon / mémo personnel (optionnel)</label>
+              <input type="text" id="editAbandonedNote" class="form-input" placeholder="Ex : Piste bloquée au chapitre 3, idée de décor à recycler plus tard..." style="font-size: 0.88rem; padding: 6px 10px;">
+            </div>
           </div>
 
           <!-- Option Favori avec message personnalisable -->

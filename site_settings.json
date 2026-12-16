@@ -5,6 +5,11 @@
   "showAppDownloadBtn": false,
   "defaultTheme": "os95",
   "customThemes": {
+    "os95": {
+      "title": "Antre 95",
+      "badge": "Défaut",
+      "desc": "Super-thème rétro Windows 95 inspiré de PelfortOS : biseaux 3D, police W95FA et icônes pixel-art."
+    },
     "dark": {
       "title": "Sombre",
       "badge": "Défaut",
@@ -114,5 +119,9 @@
       "androidUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Android.apk"
     }
   },
-  "updatedAt": 1796910174832
+  "writingDrafts": {},
+  "workshopWritingIds": [
+    "1797439766097"
+  ],
+  "updatedAt": 1797439767054
 }

@@ -33,10 +33,12 @@ def sync_seed():
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode())
             
-        # Récupération de la configuration pour les releases, les jets et l'atelier
+        # Récupération de la configuration pour les releases, les jets, l'atelier et les projets abandonnés
         interactive_releases = {}
         writing_drafts = {}
         workshop_ids = set()
+        abandoned_ids = set()
+        abandoned_notes = {}
         try:
             settings_url = f"{SUPABASE_URL}/storage/v1/object/public/pdfs/site_settings.json"
             req_settings = urllib.request.Request(settings_url, headers={
@@ -48,6 +50,8 @@ def sync_seed():
                 interactive_releases = settings_data.get("interactiveReleases", {})
                 writing_drafts = settings_data.get("writingDrafts", {})
                 workshop_ids = set(str(x) for x in (settings_data.get("workshopWritingIds") or []))
+                abandoned_ids = set(str(x) for x in (settings_data.get("abandonedWritingIds") or []))
+                abandoned_notes = settings_data.get("abandonedNotes") or {}
         except Exception:
             if os.path.exists(settings_output_path):
                 try:
@@ -56,6 +60,8 @@ def sync_seed():
                         interactive_releases = local_settings.get("interactiveReleases", {})
                         writing_drafts = local_settings.get("writingDrafts", {})
                         workshop_ids = set(str(x) for x in (local_settings.get("workshopWritingIds") or []))
+                        abandoned_ids = set(str(x) for x in (local_settings.get("abandonedWritingIds") or []))
+                        abandoned_notes = local_settings.get("abandonedNotes") or {}
                 except Exception:
                     pass
 
@@ -93,6 +99,10 @@ def sync_seed():
                 writing_dict["drafts"] = writing_drafts[item_id]
             if item_id in workshop_ids:
                 writing_dict["isWorkshop"] = True
+            if item_id in abandoned_ids:
+                writing_dict["isAbandoned"] = True
+                if item_id in abandoned_notes:
+                    writing_dict["abandonedNote"] = abandoned_notes[item_id]
 
             formatted.append(writing_dict)
             

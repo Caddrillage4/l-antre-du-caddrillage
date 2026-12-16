@@ -2186,6 +2186,7 @@ function checkAuthStatus() {
   const isAuth = localStorage.getItem('caddrillage_logged_in') === 'true';
   const btnText = document.getElementById('personalSpaceBtnText');
   const btn = document.getElementById('btnOpenPersonalSpace');
+  const btnAbandoned = document.getElementById('btnOpenAbandoned');
 
   if (btnText && btn) {
     if (isAuth) {
@@ -2195,6 +2196,12 @@ function checkAuthStatus() {
       btnText.textContent = 'Espace personnel';
       btn.title = 'Se connecter à l’espace personnel';
     }
+  }
+
+  // Le bouton Projets abandonnés n'est visible QUE lorsque l'auteur est connecté
+  if (btnAbandoned) {
+    btnAbandoned.style.display = isAuth ? 'inline-flex' : 'none';
+    if (!isAuth) btnAbandoned.classList.remove('active');
   }
 }
 
@@ -2249,14 +2256,21 @@ function handleLogout() {
 function switchToPersonalSpace() {
   const scView = document.getElementById('showcaseView');
   const wsView = document.getElementById('workshopView');
+  const abView = document.getElementById('abandonedView');
   const psView = document.getElementById('personalSpaceView');
   const btnWs = document.getElementById('btnOpenWorkshop');
+  const btnAb = document.getElementById('btnOpenAbandoned');
   if (scView) scView.style.display = 'none';
   if (wsView) {
     wsView.style.display = 'none';
     wsView.setAttribute('aria-hidden', 'true');
   }
+  if (abView) {
+    abView.style.display = 'none';
+    abView.setAttribute('aria-hidden', 'true');
+  }
   if (btnWs) btnWs.classList.remove('active');
+  if (btnAb) btnAb.classList.remove('active');
   if (psView) {
     psView.classList.add('active');
     psView.setAttribute('aria-hidden', 'false');
@@ -2275,8 +2289,10 @@ function switchToPersonalSpace() {
 function switchToShowcase() {
   const scView = document.getElementById('showcaseView');
   const wsView = document.getElementById('workshopView');
+  const abView = document.getElementById('abandonedView');
   const psView = document.getElementById('personalSpaceView');
   const btnWs = document.getElementById('btnOpenWorkshop');
+  const btnAb = document.getElementById('btnOpenAbandoned');
   if (psView) {
     psView.classList.remove('active');
     psView.setAttribute('aria-hidden', 'true');
@@ -2285,7 +2301,12 @@ function switchToShowcase() {
     wsView.style.display = 'none';
     wsView.setAttribute('aria-hidden', 'true');
   }
+  if (abView) {
+    abView.style.display = 'none';
+    abView.setAttribute('aria-hidden', 'true');
+  }
   if (btnWs) btnWs.classList.remove('active');
+  if (btnAb) btnAb.classList.remove('active');
   if (scView) scView.style.display = 'block';
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (typeof updateSiteDisabledState === 'function') updateSiteDisabledState();
@@ -2295,21 +2316,68 @@ function switchToShowcase() {
 function switchToWorkshop() {
   const scView = document.getElementById('showcaseView');
   const wsView = document.getElementById('workshopView');
+  const abView = document.getElementById('abandonedView');
   const psView = document.getElementById('personalSpaceView');
   const btnWs = document.getElementById('btnOpenWorkshop');
+  const btnAb = document.getElementById('btnOpenAbandoned');
+  if (psView) {
+    psView.classList.remove('active');
+    psView.setAttribute('aria-hidden', 'true');
+  }
+  if (scView) scView.style.display = 'none';
+  if (abView) {
+    abView.style.display = 'none';
+    abView.setAttribute('aria-hidden', 'true');
+  }
+  if (wsView) {
+    wsView.style.display = 'block';
+    wsView.setAttribute('aria-hidden', 'false');
+  }
+  if (btnWs) btnWs.classList.add('active');
+  if (btnAb) btnAb.classList.remove('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (typeof updateSiteDisabledState === 'function') updateSiteDisabledState();
+  // Suivi d'activité des béta-lecteurs (une fois par session ou à l'ouverture de l'Atelier)
+  if (typeof trackAnalyticsEvent === 'function' && !sessionStorage.getItem('caddrillage_workshop_visit_tracked')) {
+    sessionStorage.setItem('caddrillage_workshop_visit_tracked', 'true');
+    trackAnalyticsEvent({
+      type: 'visit_workshop',
+      title: 'Atelier des projets en cours (Béta-lecture)'
+    });
+  }
+  refreshWorkshopView();
+}
+
+function switchToAbandoned() {
+  const isAuth = localStorage.getItem('caddrillage_logged_in') === 'true';
+  if (!isAuth) {
+    switchToShowcase();
+    return;
+  }
+  const scView = document.getElementById('showcaseView');
+  const wsView = document.getElementById('workshopView');
+  const abView = document.getElementById('abandonedView');
+  const psView = document.getElementById('personalSpaceView');
+  const btnWs = document.getElementById('btnOpenWorkshop');
+  const btnAb = document.getElementById('btnOpenAbandoned');
   if (psView) {
     psView.classList.remove('active');
     psView.setAttribute('aria-hidden', 'true');
   }
   if (scView) scView.style.display = 'none';
   if (wsView) {
-    wsView.style.display = 'block';
-    wsView.setAttribute('aria-hidden', 'false');
+    wsView.style.display = 'none';
+    wsView.setAttribute('aria-hidden', 'true');
   }
-  if (btnWs) btnWs.classList.add('active');
+  if (abView) {
+    abView.style.display = 'block';
+    abView.setAttribute('aria-hidden', 'false');
+  }
+  if (btnWs) btnWs.classList.remove('active');
+  if (btnAb) btnAb.classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (typeof updateSiteDisabledState === 'function') updateSiteDisabledState();
-  refreshWorkshopView();
+  refreshAbandonedView();
 }
 
 function initWorkshopNavigation() {
@@ -2327,6 +2395,22 @@ function initWorkshopNavigation() {
   }
   if (btnReturn) {
     btnReturn.addEventListener('click', () => switchToShowcase());
+  }
+
+  const btnOpenAb = document.getElementById('btnOpenAbandoned');
+  const btnReturnAb = document.getElementById('btnReturnFromAbandoned');
+  if (btnOpenAb) {
+    btnOpenAb.addEventListener('click', () => {
+      const abView = document.getElementById('abandonedView');
+      if (abView && abView.style.display === 'block') {
+        switchToShowcase();
+      } else {
+        switchToAbandoned();
+      }
+    });
+  }
+  if (btnReturnAb) {
+    btnReturnAb.addEventListener('click', () => switchToShowcase());
   }
 }
 
@@ -2855,8 +2939,8 @@ async function refreshShowcase() {
 
   try {
     const allWritings = await dbGetAllWritings();
-    // Isolation totale : les projets de l'Atelier (En cours) n'apparaissent jamais dans la vitrine, les compteurs ni la recherche
-    const writings = allWritings.filter(w => !isWritingInWorkshop(w.id));
+    // Isolation totale : les projets de l'Atelier (En cours) et les Projets abandonnés n'apparaissent jamais dans la vitrine, les compteurs ni la recherche
+    const writings = allWritings.filter(w => !isWritingInWorkshop(w) && !isWritingAbandoned(w));
 
     updateCategoryCounters(writings);
     renderSearchTagsGrid(writings);
@@ -3326,7 +3410,7 @@ function initRandomPicker() {
     btnConfirm.addEventListener('click', async () => {
       try {
         const rawWritings = await dbGetAllWritings();
-        const allWritings = (rawWritings || []).filter(w => !isWritingInWorkshop(w.id));
+        const allWritings = (rawWritings || []).filter(w => !isWritingInWorkshop(w) && !isWritingAbandoned(w));
         if (!allWritings || allWritings.length === 0) {
           closeRandomModal();
           showToast('Aucun texte n’est disponible pour le moment.');
@@ -3448,9 +3532,9 @@ window.togglePoetryExpand = function(id) {
     if (spanText) spanText.textContent = 'Réduire';
     if (typeof dbGetWriting === 'function' && typeof trackAnalyticsEvent === 'function') {
       dbGetWriting(id).then(w => {
-        if (w) {
+        if (w && !isWritingAbandoned(w)) {
           trackAnalyticsEvent({
-            type: 'read_poetry',
+            type: isWritingInWorkshop(w) ? 'read_beta' : 'read_poetry',
             writingId: w.id,
             title: w.title,
             category: 'poesie'
@@ -3464,6 +3548,88 @@ window.togglePoetryExpand = function(id) {
 const INTERACTIVE_RELEASES_STORAGE_KEY = 'caddrillage_interactive_releases';
 const WRITING_DRAFTS_STORAGE_KEY = 'caddrillage_writing_drafts';
 const WORKSHOP_WRITINGS_STORAGE_KEY = 'caddrillage_workshop_writings';
+const ABANDONED_WRITINGS_STORAGE_KEY = 'caddrillage_abandoned_writings';
+const ABANDONED_NOTES_STORAGE_KEY = 'caddrillage_abandoned_notes';
+
+function getAbandonedWritingIds() {
+  try {
+    const raw = localStorage.getItem(ABANDONED_WRITINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveAbandonedWritingIds(ids) {
+  try {
+    const unique = Array.from(new Set((ids || []).map(String)));
+    localStorage.setItem(ABANDONED_WRITINGS_STORAGE_KEY, JSON.stringify(unique));
+  } catch (e) {}
+}
+
+function getAbandonedNotesMap() {
+  try {
+    const raw = localStorage.getItem(ABANDONED_NOTES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveAbandonedNotesMap(notesMap) {
+  try {
+    localStorage.setItem(ABANDONED_NOTES_STORAGE_KEY, JSON.stringify(notesMap || {}));
+  } catch (e) {}
+}
+
+function getWritingAbandonedNote(writingIdOrObj) {
+  if (!writingIdOrObj) return '';
+  const id = typeof writingIdOrObj === 'object' ? String(writingIdOrObj.id || '') : String(writingIdOrObj);
+  const map = getAbandonedNotesMap();
+  if (id && map[id]) return String(map[id]);
+  if (typeof writingIdOrObj === 'object' && writingIdOrObj.abandonedNote) return String(writingIdOrObj.abandonedNote);
+  return '';
+}
+
+function isWritingAbandoned(writingIdOrObj) {
+  if (!writingIdOrObj) return false;
+  if (typeof writingIdOrObj === 'object') {
+    if (writingIdOrObj.isAbandoned === true) return true;
+    const id = String(writingIdOrObj.id || '');
+    return id ? getAbandonedWritingIds().includes(id) : false;
+  }
+  return getAbandonedWritingIds().includes(String(writingIdOrObj));
+}
+
+function setWritingAbandoned(writingId, abandoned, note = null, shouldSync = false) {
+  if (!writingId) return;
+  const strId = String(writingId);
+  let ids = getAbandonedWritingIds();
+  const notes = getAbandonedNotesMap();
+  if (abandoned) {
+    if (!ids.includes(strId)) ids.unshift(strId);
+    // Un projet abandonné quitte automatiquement l'Atelier s'il y était
+    const wsIds = getWorkshopWritingIds().filter(id => id !== strId);
+    saveWorkshopWritingIds(wsIds);
+    if (note !== null) {
+      const trimmed = String(note).trim();
+      if (trimmed) notes[strId] = trimmed;
+      else delete notes[strId];
+    }
+  } else {
+    ids = ids.filter(id => id !== strId);
+    if (note === '') delete notes[strId];
+  }
+  saveAbandonedWritingIds(ids);
+  saveAbandonedNotesMap(notes);
+  if (shouldSync) {
+    syncSiteSettingsToCloud(false);
+  }
+}
 
 function getWorkshopWritingIds() {
   try {
@@ -3499,6 +3665,9 @@ function setWritingInWorkshop(writingId, inWorkshop, shouldSync = false) {
   let ids = getWorkshopWritingIds();
   if (inWorkshop) {
     if (!ids.includes(strId)) ids.unshift(strId);
+    // Un projet remis dans l'Atelier quitte les Projets abandonnés
+    const abIds = getAbandonedWritingIds().filter(id => id !== strId);
+    saveAbandonedWritingIds(abIds);
   } else {
     ids = ids.filter(id => id !== strId);
   }
@@ -3529,7 +3698,7 @@ async function refreshWorkshopView() {
 
   try {
     const allWritings = await dbGetAllWritings();
-    const workshopWritings = allWritings.filter(w => isWritingInWorkshop(w));
+    const workshopWritings = allWritings.filter(w => isWritingInWorkshop(w) && !isWritingAbandoned(w));
 
     workshopWritings.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
 
@@ -3573,6 +3742,60 @@ async function refreshWorkshopView() {
   } catch (err) {
     console.error('Erreur chargement Atelier:', err);
     container.innerHTML = `<div class="empty-state"><p>Erreur lors du chargement de l'Atelier.</p></div>`;
+  }
+}
+
+async function refreshAbandonedView() {
+  const container = document.getElementById('abandonedWritingsContainer');
+  if (!container) return;
+
+  if (localStorage.getItem('caddrillage_logged_in') !== 'true') {
+    container.innerHTML = '';
+    return;
+  }
+
+  try {
+    const allWritings = await dbGetAllWritings();
+    const abandonedWritings = allWritings.filter(w => isWritingAbandoned(w));
+
+    abandonedWritings.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+
+    if (abandonedWritings.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon"><span class="classic-emoji">🗄️</span></div>
+          <h3 class="empty-state-title">Aucun projet abandonné pour le moment</h3>
+          <p class="empty-state-desc">
+            Les textes mis de côté dans vos archives privées apparaîtront ici (uniquement visibles quand vous êtes connecté).
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = abandonedWritings.map(w => renderWritingCard(w, { isAbandonedContext: true })).join('');
+
+    abandonedWritings.forEach(w => {
+      const readBtn = document.getElementById(`btn-read-${w.id}`);
+      const dlBtn = document.getElementById(`btn-dl-${w.id}`);
+      const playBtn = document.getElementById(`btn-play-${w.id}`);
+
+      if (readBtn) {
+        readBtn.addEventListener('click', () => openPdfReader(w, null));
+      }
+      if (dlBtn) {
+        dlBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          downloadPdfFile(w, null);
+        });
+      }
+      if (playBtn) {
+        playBtn.addEventListener('click', () => openInteractiveFictionModal(w));
+      }
+    });
+  } catch (err) {
+    console.error('Erreur chargement Projets abandonnés:', err);
+    container.innerHTML = `<div class="empty-state"><p>Erreur lors du chargement des projets abandonnés.</p></div>`;
   }
 }
 
@@ -3725,6 +3948,9 @@ function getWritingAppReleases(writing) {
 
 function renderWritingCard(writing, options = {}) {
   const isWorkshopContext = Boolean(options && options.isWorkshopContext);
+  const isAbandonedContext = Boolean(options && options.isAbandonedContext);
+  const isNonPublicContext = isWorkshopContext || isAbandonedContext;
+  const abandonedNote = isAbandonedContext ? getWritingAbandonedNote(writing) : '';
   const isPoetry = writing.category === 'poesie';
   const isInteractive = writing.category === 'fiction-interactive';
   const isOdt = isOdtDocument(writing);
@@ -3951,9 +4177,9 @@ function renderWritingCard(writing, options = {}) {
        </div>`
     : '';
 
-  const drafts = isWorkshopContext ? [] : getWritingDrafts(writing);
+  const drafts = isNonPublicContext ? [] : getWritingDrafts(writing);
   const oldestDraft = drafts[0] || null;
-  const proseCardDate = (!isWorkshopContext && oldestDraft && oldestDraft.date) ? escapeHtml(oldestDraft.date) : formattedDate;
+  const proseCardDate = (!isNonPublicContext && oldestDraft && oldestDraft.date) ? escapeHtml(oldestDraft.date) : formattedDate;
   const docFormatLabel = isOdt ? 'ODT' : 'PDF';
 
   const draftsListHtml = drafts.map((draft, idx) => {
@@ -3981,12 +4207,13 @@ function renderWritingCard(writing, options = {}) {
   }).join('');
 
   return `
-    <article class="writing-card ${isFav && !isWorkshopContext ? 'is-favorite-card' : ''} ${isWorkshopContext ? 'workshop-card' : ''}" id="card-${writing.id}">
+    <article class="writing-card ${isFav && !isNonPublicContext ? 'is-favorite-card' : ''} ${isWorkshopContext ? 'workshop-card' : ''} ${isAbandonedContext ? 'abandoned-card' : ''}" id="card-${writing.id}">
       <div class="card-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
           ${isWorkshopContext ? `<span class="badge-workshop-wip">En cours${isOdt ? ' · .odt' : ''}</span>` : ''}
-          ${isFav && !isWorkshopContext ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
+          ${isAbandonedContext ? `<span class="badge-abandoned-private">Abandonné (Privé)${isOdt ? ' · .odt' : ''}</span>` : ''}
+          ${isFav && !isNonPublicContext ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
         </div>
         <span class="card-date">${proseCardDate}</span>
       </div>
@@ -3996,6 +4223,12 @@ function renderWritingCard(writing, options = {}) {
       <div class="card-reading-stats" id="stats-${writing.id}">
         ${renderReadingStatsHtml(writing)}
       </div>
+
+      ${(isAbandonedContext && abandonedNote) ? `
+      <div class="abandoned-note-box">
+        <strong>Note d'abandon :</strong> ${escapeHtml(abandonedNote)}
+      </div>
+      ` : ''}
 
       <p class="card-summary">${escapeHtml(writing.summary)}</p>
       ${tagsHtml}
@@ -4015,7 +4248,7 @@ function renderWritingCard(writing, options = {}) {
           </svg>
           Télécharger (${docFormatLabel})
         </button>
-        ${!isWorkshopContext ? `
+        ${!isNonPublicContext ? `
         <button type="button" class="btn-secondary btn-drafts-toggle" id="btn-drafts-toggle-${writing.id}" title="Consulter les différents jets / versions de cet écrit">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
@@ -4026,15 +4259,17 @@ function renderWritingCard(writing, options = {}) {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 2px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         ` : ''}
+        ${!isAbandonedContext ? `
         <button type="button" class="btn-comment" id="btn-comment-${writing.id}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           Laisser un mot
         </button>
+        ` : ''}
       </div>
 
-      ${!isWorkshopContext ? `
+      ${!isNonPublicContext ? `
       <div class="card-drafts-drawer" id="drafts-drawer-${writing.id}">
         <div class="card-drafts-header">
           <span class="card-drafts-title">Jets disponibles (${drafts.length}) — par ordre chronologique :</span>
@@ -4933,7 +5168,8 @@ function openPdfReader(writing, targetDraft = null) {
   }
 
   const isInWorkshop = isWritingInWorkshop(writing);
-  const allDrafts = (!isInWorkshop && isProseDraftEligible(writing)) ? getWritingDrafts(writing) : [];
+  const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
+  const allDrafts = (!isInWorkshop && !isAbandoned && isProseDraftEligible(writing)) ? getWritingDrafts(writing) : [];
   let activeDraft = targetDraft;
   if (!activeDraft && allDrafts.length > 0) {
     activeDraft = allDrafts[allDrafts.length - 1]; // Toujours le jet le plus récent par défaut
@@ -4989,25 +5225,25 @@ function openPdfReader(writing, targetDraft = null) {
     }
   }
 
-  // Enregistrement de la lecture dans les analytics
-  if (typeof trackAnalyticsEvent === 'function') {
+  // Enregistrement de la lecture dans les analytics (avec distinction Béta-lecture pour l'Atelier)
+  if (typeof trackAnalyticsEvent === 'function' && !isAbandoned) {
     trackAnalyticsEvent({
-      type: 'read_pdf',
+      type: isInWorkshop ? 'read_beta' : 'read_pdf',
       writingId: writing.id,
       title: writing.title,
       category: writing.category
     });
   }
 
-  const fileName = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || `${slugify(writing.title)}.pdf`;
+  const fileName = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || `${slugify(writing.title)}.${isOdt ? 'odt' : 'pdf'}`;
   if (downloadBtn) {
     downloadBtn.href = pdfSrc;
     downloadBtn.setAttribute('download', fileName);
     downloadBtn.target = '_blank';
     downloadBtn.onclick = () => {
-      if (typeof trackAnalyticsEvent === 'function') {
+      if (typeof trackAnalyticsEvent === 'function' && !isAbandoned) {
         trackAnalyticsEvent({
-          type: 'download_pdf',
+          type: isInWorkshop ? 'download_beta' : 'download_pdf',
           writingId: writing.id,
           title: writing.title,
           category: writing.category
@@ -5094,8 +5330,9 @@ function closePdfReader() {
 }
 
 function downloadPdfFile(writing, targetDraft = null) {
-  const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing.id) : false;
-  const activeDraft = targetDraft || (!isWorkshop && isProseDraftEligible(writing) ? getLatestWritingDraft(writing) : null);
+  const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing) : false;
+  const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
+  const activeDraft = targetDraft || (!isWorkshop && !isAbandoned && isProseDraftEligible(writing) ? getLatestWritingDraft(writing) : null);
   const isOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(writing, activeDraft) : false;
   let downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl;
   let shouldRevoke = false;
@@ -5124,9 +5361,9 @@ function downloadPdfFile(writing, targetDraft = null) {
   if (shouldRevoke) {
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
   }
-  if (typeof trackAnalyticsEvent === 'function') {
+  if (typeof trackAnalyticsEvent === 'function' && !isAbandoned) {
     trackAnalyticsEvent({
-      type: 'download_pdf',
+      type: isWorkshop ? 'download_beta' : 'download_pdf',
       writingId: writing.id,
       title: writing.title,
       category: writing.category
@@ -6112,9 +6349,9 @@ async function openInteractiveFictionModal(writing) {
   if (titleEl) titleEl.textContent = writing.title;
 
   // Enregistrement du lancement de la fiction dans les analytics
-  if (typeof trackAnalyticsEvent === 'function') {
+  if (typeof trackAnalyticsEvent === 'function' && !isWritingAbandoned(writing)) {
     trackAnalyticsEvent({
-      type: 'play_fiction',
+      type: isWritingInWorkshop(writing) ? 'read_beta' : 'play_fiction',
       writingId: writing.id,
       title: writing.title,
       category: 'fiction-interactive'
@@ -6529,6 +6766,9 @@ function initPublishForm() {
   }
 
   const pubIsWorkshopInput = document.getElementById('pubIsWorkshop');
+  const pubIsAbandonedInput = document.getElementById('pubIsAbandoned');
+  const pubAbandonedNoteGroup = document.getElementById('pubAbandonedNoteGroup');
+  const pubAbandonedNoteInput = document.getElementById('pubAbandonedNote');
   const pubPdfLabel = document.getElementById('pubPdfLabel');
   const pubPdfDropText = document.getElementById('pubPdfDropText');
   const pubPdfDropSubtext = document.getElementById('pubPdfDropSubtext');
@@ -6536,32 +6776,49 @@ function initPublishForm() {
 
   function updatePubWorkshopUi() {
     const isWorkshop = Boolean(pubIsWorkshopInput && pubIsWorkshopInput.checked);
+    const isAbandoned = Boolean(pubIsAbandonedInput && pubIsAbandonedInput.checked);
+    const acceptsOdt = isWorkshop || isAbandoned;
+
+    if (pubAbandonedNoteGroup) {
+      pubAbandonedNoteGroup.style.display = isAbandoned ? 'block' : 'none';
+    }
     if (pubPdfLabel) {
-      pubPdfLabel.textContent = isWorkshop
+      pubPdfLabel.textContent = acceptsOdt
         ? "Document de travail (.odt LibreOffice ou .pdf) *"
         : "Document PDF de l'écrit *";
     }
     if (pubPdfDropText) {
-      pubPdfDropText.textContent = isWorkshop
+      pubPdfDropText.textContent = acceptsOdt
         ? "Cliquez ou glissez-déposez votre fichier .odt ou .pdf ici"
         : "Cliquez ou glissez-déposez le fichier PDF ici";
     }
     if (pubPdfDropSubtext) {
-      pubPdfDropSubtext.textContent = isWorkshop
-        ? "Format .odt (LibreOffice / OpenOffice) ou .pdf pour l'Atelier Béta-lecture"
-        : "Format PDF (ou .odt LibreOffice si placé dans l'Atelier en cours)";
+      pubPdfDropSubtext.textContent = isAbandoned
+        ? "Format .odt (LibreOffice / OpenOffice) ou .pdf pour vos archives privées (Abandonnés)"
+        : (isWorkshop
+            ? "Format .odt (LibreOffice / OpenOffice) ou .pdf pour l'Atelier Béta-lecture"
+            : "Format PDF (ou .odt LibreOffice si placé dans l'Atelier ou les Projets abandonnés)");
     }
     if (submitBtn && !submitBtn.disabled) {
-      submitBtn.innerHTML = isWorkshop
-        ? `<span>Déposer dans l'Atelier</span>`
-        : defaultSubmitBtnHtml;
+      submitBtn.innerHTML = isAbandoned
+        ? `<span>Archiver dans Abandonnés (Privé)</span>`
+        : (isWorkshop ? `<span>Déposer dans l'Atelier</span>` : defaultSubmitBtnHtml);
     }
   }
 
   if (pubIsWorkshopInput) {
-    pubIsWorkshopInput.addEventListener('change', updatePubWorkshopUi);
-    updatePubWorkshopUi();
+    pubIsWorkshopInput.addEventListener('change', () => {
+      if (pubIsWorkshopInput.checked && pubIsAbandonedInput) pubIsAbandonedInput.checked = false;
+      updatePubWorkshopUi();
+    });
   }
+  if (pubIsAbandonedInput) {
+    pubIsAbandonedInput.addEventListener('change', () => {
+      if (pubIsAbandonedInput.checked && pubIsWorkshopInput) pubIsWorkshopInput.checked = false;
+      updatePubWorkshopUi();
+    });
+  }
+  updatePubWorkshopUi();
 
   function updatePubCategoryVisibility() {
     const isPoetry = catEl && catEl.value === 'poesie';
@@ -6764,8 +7021,8 @@ function initPublishForm() {
     if (fileSizeText) fileSizeText.textContent = `Taille : ${formatFileSize(file.size)}`;
     if (statusBox) statusBox.classList.add('active');
 
-    // Si un .odt est sélectionné, activer automatiquement l'option Atelier pour le confort de l'auteur
-    if (isOdt && pubIsWorkshopInput && !pubIsWorkshopInput.checked) {
+    // Si un .odt est sélectionné et qu'aucun mode WIP/Abandonné n'est coché, activer l'Atelier automatiquement
+    if (isOdt && pubIsWorkshopInput && !pubIsWorkshopInput.checked && !(pubIsAbandonedInput && pubIsAbandonedInput.checked)) {
       pubIsWorkshopInput.checked = true;
       updatePubWorkshopUi();
       showToast("Fichier .odt détecté : l'écrit sera placé dans l'Atelier (Béta-lecture).");
@@ -6861,7 +7118,8 @@ function initPublishForm() {
     const customDate = displayDateEl ? displayDateEl.value.trim() : '';
     const displayDate = customDate || formatDisplayDate(Date.now());
     const file = fileInput ? fileInput.files[0] : null;
-    const isWorkshop = Boolean(pubIsWorkshopInput && pubIsWorkshopInput.checked);
+    const isAbandoned = Boolean(pubIsAbandonedInput && pubIsAbandonedInput.checked);
+    const isWorkshop = !isAbandoned && Boolean(pubIsWorkshopInput && pubIsWorkshopInput.checked);
     const isSelectedFileOdt = Boolean(file && (file.type === 'application/vnd.oasis.opendocument.text' || (file.name || '').toLowerCase().endsWith('.odt')));
 
     if (isInteractive && !selectedInteractiveData) {
@@ -6870,12 +7128,12 @@ function initPublishForm() {
     }
 
     if (!isInteractive && !file) {
-      showToast(`Veuillez sélectionner un fichier ${isWorkshop ? 'ODT ou PDF' : 'PDF'}.`);
+      showToast(`Veuillez sélectionner un fichier ${(isWorkshop || isAbandoned) ? 'ODT ou PDF' : 'PDF'}.`);
       return;
     }
 
-    if (!isInteractive && !isPoetry && !isWorkshop && isSelectedFileOdt) {
-      showToast("Les fichiers .odt sont réservés à l'Atelier. Cochez « Placer dans l'Atelier » ou sélectionnez un fichier PDF pour la vitrine.", '⚠️');
+    if (!isInteractive && !isPoetry && !isWorkshop && !isAbandoned && isSelectedFileOdt) {
+      showToast("Les fichiers .odt sont réservés à l'Atelier ou aux Projets abandonnés. Cochez l'une de ces options ou sélectionnez un PDF pour la vitrine.", '⚠️');
       return;
     }
 
@@ -6894,7 +7152,9 @@ function initPublishForm() {
     let readingTime = (!isPoetry && timeInput) ? timeInput.value.trim() : '';
 
     submitBtn.disabled = true;
-    submitBtn.innerHTML = isWorkshop ? "Dépôt dans l'Atelier..." : 'Publication en cours...';
+    submitBtn.innerHTML = isAbandoned
+      ? 'Archivage en cours...'
+      : (isWorkshop ? "Dépôt dans l'Atelier..." : 'Publication en cours...');
 
     // Pour la prose PDF / ODT : si les champs sont vides, tenter l'analyse automatique avant sauvegarde
     if (!isPoetry && !isInteractive && (!pageCount || !wordCount || !readingTime) && file) {
@@ -7032,8 +7292,12 @@ function initPublishForm() {
         await syncSiteSettingsToCloud(false);
       }
 
-      // Si placé dans l'Atelier des projets en cours (Béta-lecture)
-      if (isWorkshop && typeof setWritingInWorkshop === 'function') {
+      // Si placé dans les Projets abandonnés (Privé) ou dans l'Atelier (Béta-lecture)
+      if (isAbandoned && typeof setWritingAbandoned === 'function') {
+        const abNote = pubAbandonedNoteInput ? pubAbandonedNoteInput.value.trim() : '';
+        setWritingAbandoned(writingId, true, abNote, false);
+        await syncSiteSettingsToCloud(false);
+      } else if (isWorkshop && typeof setWritingInWorkshop === 'function') {
         setWritingInWorkshop(writingId, true, false);
         await syncSiteSettingsToCloud(false);
       }
@@ -7053,6 +7317,9 @@ function initPublishForm() {
       if (pubFavText) pubFavText.value = '';
       if (pubFavGroup) pubFavGroup.style.display = 'none';
       if (pubIsWorkshopInput) pubIsWorkshopInput.checked = false;
+      if (pubIsAbandonedInput) pubIsAbandonedInput.checked = false;
+      if (pubAbandonedNoteInput) pubAbandonedNoteInput.value = '';
+      if (pubAbandonedNoteGroup) pubAbandonedNoteGroup.style.display = 'none';
       if (document.getElementById('pubAppMacUrl')) document.getElementById('pubAppMacUrl').value = '';
       if (document.getElementById('pubAppWindowsUrl')) document.getElementById('pubAppWindowsUrl').value = '';
       if (document.getElementById('pubAppAndroidUrl')) document.getElementById('pubAppAndroidUrl').value = '';
@@ -7071,14 +7338,17 @@ function initPublishForm() {
       }
       updatePubCategoryVisibility();
       showToast(
-        isWorkshop
-          ? `"${writing.title}" a été déposé dans l'Atelier (Béta-lecture) !`
-          : `"${writing.title}" a été ajouté à la vitrine !`,
+        isAbandoned
+          ? `"${writing.title}" a été archivé dans vos Projets abandonnés (privé) !`
+          : (isWorkshop
+              ? `"${writing.title}" a été déposé dans l'Atelier (Béta-lecture) !`
+              : `"${writing.title}" a été ajouté à la vitrine !`),
         '✨'
       );
       await refreshAdminWritings();
       await refreshShowcase();
       if (typeof refreshWorkshopView === 'function') await refreshWorkshopView();
+      if (typeof refreshAbandonedView === 'function') await refreshAbandonedView();
     } catch (err) {
       console.error('Erreur lors de la publication :', err);
       showToast('Une erreur est survenue lors de l’enregistrement.', 'error');
@@ -7197,8 +7467,10 @@ async function refreshAdminWritings() {
       const categoryLabel = CATEGORIES_LABELS[w.category] || w.category;
       const poemText = w.poetryText || w.summary || '';
       const isFav = (typeof isWritingFavorite === 'function') ? isWritingFavorite(w.id) : false;
-      const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(w.id) : false;
+      const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(w) : false;
+      const isWorkshop = !isAbandoned && ((typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(w) : false);
       const isOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(w) : false;
+      const abandonedNote = isAbandoned ? getWritingAbandonedNote(w) : '';
       const favBadgeText = (isFav && typeof getWritingFavoriteBadgeText === 'function')
         ? getWritingFavoriteBadgeText(w.id)
         : 'Favori';
@@ -7215,16 +7487,18 @@ async function refreshAdminWritings() {
            <span>⏳ ${w.readingTime ? escapeHtml(w.readingTime) : 'Non estimé'}</span>`;
 
       return `
-        <div class="admin-writing-item ${isFav ? 'is-favorite-card' : ''} ${isWorkshop ? 'is-workshop-admin-item' : ''}" id="admin-item-${w.id}">
+        <div class="admin-writing-item ${isFav ? 'is-favorite-card' : ''} ${isWorkshop ? 'is-workshop-admin-item' : ''} ${isAbandoned ? 'is-abandoned-admin-item' : ''}" id="admin-item-${w.id}">
           <div class="item-main-info">
             <div class="item-badges-row">
               <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
               ${isWorkshop ? `<span class="badge-workshop-wip" title="Projet en cours visible uniquement dans l'Atelier">Atelier (En cours)</span>` : ''}
+              ${isAbandoned ? `<span class="badge-abandoned-private" title="Projet abandonné visible uniquement lorsque vous êtes connecté">Abandonné (Privé)</span>` : ''}
               ${isFav ? `<span class="badge-favorite-star" title="Écrit mis en avant (${escapeHtml(favBadgeText)})">⭐ ${escapeHtml(favBadgeText)}</span>` : ''}
               <span class="card-date">${(w.displayDate && String(w.displayDate).trim()) ? escapeHtml(String(w.displayDate).trim()) : formatDisplayDate(w.createdAt)}</span>
             </div>
             <div class="item-title">${escapeHtml(w.title)}</div>
             <div class="item-excerpt" style="${isPoetry ? 'font-style: italic;' : ''}">${escapeHtml(excerpt)}</div>
+            ${abandonedNote ? `<div class="abandoned-note-box" style="margin:6px 0;"><strong>Note d'abandon :</strong> ${escapeHtml(abandonedNote)}</div>` : ''}
             <div class="item-pdf-meta">
               <span>${isOdt ? '📝' : '📄'} ${escapeHtml(w.pdfFileName || (isOdt ? 'brouillon.odt' : 'document.pdf'))} (${w.pdfFileSize || 'N/A'})</span>
               ${(w.tags && w.tags.length > 0) ? `<span>• Tags : ${w.tags.map(t => `#${escapeHtml(t)}`).join(', ')}</span>` : ''}
@@ -7234,7 +7508,12 @@ async function refreshAdminWritings() {
             </div>
           </div>
           <div class="item-actions-row">
-            ${isWorkshop ? `
+            ${isAbandoned ? `
+              <button type="button" class="btn-sm-action btn-sm-restore-workshop" onclick="restoreAbandonedToWorkshop('${w.id}')" title="Reprendre ce texte dans l'Atelier des projets en cours">
+                Reprendre (Atelier)
+              </button>
+            ` : ''}
+            ${(isWorkshop || isAbandoned) ? `
               <button type="button" class="btn-sm-action btn-sm-publish-workshop" onclick="publishFromWorkshop('${w.id}')" title="${isOdt ? 'Remplacer le .odt par un PDF et publier dans la vitrine' : 'Publier directement dans la vitrine publique'}">
                 Publier dans la vitrine
               </button>
@@ -7266,7 +7545,28 @@ async function refreshAdminWritings() {
 window.pendingPromoteFromWorkshopId = null;
 
 /**
- * Publie un texte de l'Atelier dans la vitrine publique.
+ * Reprend un projet abandonné pour le placer dans l'Atelier (Béta-lecture).
+ */
+window.restoreAbandonedToWorkshop = async function(id) {
+  try {
+    const writing = await dbGetWritingById(id);
+    if (!writing) return;
+    if (!confirm(`Reprendre « ${writing.title} » et le placer dans l'Atelier des projets en cours (Béta-lecture) ?`)) return;
+    setWritingAbandoned(writing.id, false, null, false);
+    setWritingInWorkshop(writing.id, true, false);
+    await syncSiteSettingsToCloud(false);
+    showToast(`« ${writing.title} » a été déplacé dans l'Atelier !`, '✨');
+    await refreshAdminWritings();
+    await refreshWorkshopView();
+    await refreshAbandonedView();
+  } catch (err) {
+    console.error('Erreur reprise vers Atelier:', err);
+    showToast("Erreur lors du transfert vers l'Atelier.", 'error');
+  }
+};
+
+/**
+ * Publie un texte de l'Atelier ou des Projets abandonnés dans la vitrine publique.
  * Si le fichier actuel est encore un .odt, ouvre la modale d'édition pour demander le PDF final
  * tout en préservant l'ensemble des métadonnées (catégorie, tags, résumé, date).
  */
@@ -7286,18 +7586,20 @@ window.publishFromWorkshop = async function(id) {
       return;
     }
 
-    const ok = confirm(`Publier « ${writing.title} » dans la vitrine publique ?\nIl quittera l'Atelier en conservant sa catégorie, ses tags, son résumé et sa date.`);
+    const ok = confirm(`Publier « ${writing.title} » dans la vitrine publique ?\nIl conservera sa catégorie, ses tags, son résumé et sa date.`);
     if (!ok) return;
 
     setWritingInWorkshop(writing.id, false, false);
+    setWritingAbandoned(writing.id, false, null, false);
     await syncSiteSettingsToCloud(false);
     showToast(`« ${writing.title} » a été publié dans la vitrine !`, '✨');
     await refreshAdminWritings();
     await refreshShowcase();
     if (typeof refreshWorkshopView === 'function') await refreshWorkshopView();
+    if (typeof refreshAbandonedView === 'function') await refreshAbandonedView();
   } catch (err) {
     console.error('Erreur publication depuis Atelier:', err);
-    showToast("Erreur lors de la publication depuis l'Atelier.", 'error');
+    showToast("Erreur lors de la publication dans la vitrine.", 'error');
   }
 };
 
@@ -7331,13 +7633,14 @@ function initAdminExport() {
 
       const zip = new JSZip();
 
-      // Création des dossiers par catégorie (dont En cours pour l'Atelier)
+      // Création des dossiers par catégorie (dont En cours pour l'Atelier et Abandonnés pour les archives privées)
       const folderNouvelle = zip.folder('Nouvelles');
       const folderNouvelleLongue = zip.folder('Nouvelles longues');
       const folderRoman = zip.folder('Romans');
       const folderPoesie = zip.folder('Poésies');
       const folderInteractive = zip.folder('Fictions interactives');
       const folderEnCours = zip.folder('En cours');
+      const folderAbandonnes = zip.folder('Abandonnés');
 
       const foldersMap = {
         'nouvelle': folderNouvelle,
@@ -7372,11 +7675,15 @@ function initAdminExport() {
         const w = writings[i];
         if (btnText) btnText.textContent = `Téléchargement (${i + 1}/${writings.length})...`;
 
-        const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(w.id) : false;
-        const targetFolder = isWorkshop
-          ? folderEnCours
-          : (foldersMap[w.category] || zip.folder(CATEGORIES_LABELS[w.category] || 'Autres'));
-        const folderCollisionKey = isWorkshop ? 'en-cours' : w.category;
+        const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(w) : false;
+        const isWorkshop = !isAbandoned && ((typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(w) : false);
+        const isNonPublic = isWorkshop || isAbandoned;
+        const targetFolder = isAbandoned
+          ? folderAbandonnes
+          : (isWorkshop
+              ? folderEnCours
+              : (foldersMap[w.category] || zip.folder(CATEGORIES_LABELS[w.category] || 'Autres')));
+        const folderCollisionKey = isAbandoned ? 'abandonnes' : (isWorkshop ? 'en-cours' : w.category);
         const rawTitle = (w.title || 'Ecrit_sans_titre').trim();
         const safeBaseName = sanitizeZipName(rawTitle, `ecrit_${w.id}`);
 
@@ -7394,9 +7701,15 @@ function initAdminExport() {
         const isProse = isProseDraftEligible(w);
         const drafts = isProse ? getWritingDrafts(w) : [];
 
-        summaryContent += isWorkshop
-          ? `• [En cours — ${catLabel}] ${rawTitle}\n`
-          : `• [${catLabel}] ${rawTitle}\n`;
+        summaryContent += isAbandoned
+          ? `• [Abandonné — ${catLabel}] ${rawTitle}\n`
+          : (isWorkshop
+              ? `• [En cours — ${catLabel}] ${rawTitle}\n`
+              : `• [${catLabel}] ${rawTitle}\n`);
+        if (isAbandoned) {
+          const abNote = getWritingAbandonedNote(w);
+          if (abNote) summaryContent += `  Note d'abandon : ${abNote.replace(/\n+/g, ' ')}\n`;
+        }
         const displayDateSummary = (isProse && drafts[0] && drafts[0].date) ? drafts[0].date : w.displayDate;
         if (displayDateSummary) summaryContent += `  Date d'origine : ${displayDateSummary}\n`;
         if (w.pageCount) summaryContent += `  Pages : ${w.pageCount}\n`;
@@ -7405,16 +7718,16 @@ function initAdminExport() {
         if (w.summary) summaryContent += `  Résumé : ${w.summary.replace(/\n+/g, ' ')}\n`;
 
         if (isProse) {
-          // Dossier dédié par récit contenant tous ses jets (Jet 1, Jet 2, ...) ou le brouillon .odt / .pdf dans En cours/
+          // Dossier dédié par récit contenant tous ses jets (Jet 1, Jet 2, ...) ou le brouillon .odt / .pdf dans En cours/ ou Abandonnés/
           const writingSubFolder = targetFolder.folder(uniqueName);
           const usedDraftFileNames = new Set();
 
-          if (!isWorkshop) {
+          if (!isNonPublic) {
             summaryContent += `  Jets (${drafts.length}) :\n`;
           }
 
-          const exportItems = isWorkshop ? [drafts[drafts.length - 1] || {
-            label: 'En cours',
+          const exportItems = isNonPublic ? [drafts[drafts.length - 1] || {
+            label: isAbandoned ? 'Abandonné' : 'En cours',
             date: w.displayDate || '',
             pdfUrl: w.pdfUrl || '',
             pdfBlob: w.pdfBlob || null,
@@ -7426,7 +7739,7 @@ function initAdminExport() {
             const isDraftOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(w, draft) : false;
             const fileExt = isDraftOdt ? 'odt' : 'pdf';
             const draftDateSafe = draft.date ? sanitizeZipName(draft.date, '') : '';
-            const baseJetName = isWorkshop
+            const baseJetName = isNonPublic
               ? (draftDateSafe ? `${uniqueName} (${draftDateSafe})` : uniqueName)
               : (draftDateSafe
                   ? `${uniqueName} Jet ${dIdx + 1} (${draftDateSafe})`
@@ -7440,7 +7753,7 @@ function initAdminExport() {
             }
             usedDraftFileNames.add(jetFileName.toLowerCase());
 
-            if (!isWorkshop) {
+            if (!isNonPublic) {
               summaryContent += `    - Jet ${dIdx + 1} (${draft.label || formatJetOrdinalLabel(dIdx)} — ${draft.date || 'Date non précisée'})${draft.note ? ` : ${draft.note}` : ''}\n`;
             }
 
@@ -7662,13 +7975,21 @@ window.openEditModal = async function(id) {
       editFavText.value = customBadges[String(writing.id)] || '';
     }
 
-    // État Atelier (projets en cours) & bannière guidée de publication depuis l'Atelier
-    const currentlyInWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing.id) : false;
+    // État Atelier (projets en cours) & Projets abandonnés (privé) + bannière guidée de publication
+    const currentlyAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
+    const currentlyInWorkshop = !currentlyAbandoned && ((typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing) : false);
     const isPromotingFromWorkshop = (window.pendingPromoteFromWorkshopId === String(writing.id));
     const effectiveWorkshopState = isPromotingFromWorkshop ? false : currentlyInWorkshop;
+    const effectiveAbandonedState = isPromotingFromWorkshop ? false : currentlyAbandoned;
     const editIsWorkshop = document.getElementById('editIsWorkshop');
+    const editIsAbandoned = document.getElementById('editIsAbandoned');
+    const editAbandonedNoteGroup = document.getElementById('editAbandonedNoteGroup');
+    const editAbandonedNote = document.getElementById('editAbandonedNote');
     const editPublishBanner = document.getElementById('editPublishFromWorkshopBanner');
     if (editIsWorkshop) editIsWorkshop.checked = effectiveWorkshopState;
+    if (editIsAbandoned) editIsAbandoned.checked = effectiveAbandonedState;
+    if (editAbandonedNoteGroup) editAbandonedNoteGroup.style.display = effectiveAbandonedState ? 'block' : 'none';
+    if (editAbandonedNote) editAbandonedNote.value = getWritingAbandonedNote(writing) || '';
     if (editPublishBanner) editPublishBanner.style.display = isPromotingFromWorkshop ? 'flex' : 'none';
 
     const editPageCount = document.getElementById('editPageCount');
@@ -7689,7 +8010,7 @@ window.openEditModal = async function(id) {
     const isCurrentOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(writing) : false;
     if (editCurrentPdfInfo) {
       editCurrentPdfInfo.textContent = isCurrentOdt
-        ? `Document actuel (.odt Atelier) : ${writing.pdfFileName || 'brouillon.odt'} (${writing.pdfFileSize || 'N/A'})`
+        ? `Document actuel (.odt) : ${writing.pdfFileName || 'brouillon.odt'} (${writing.pdfFileSize || 'N/A'})`
         : `PDF actuel : ${writing.pdfFileName || 'document.pdf'} (${writing.pdfFileSize || 'N/A'})`;
     }
 
@@ -7698,11 +8019,11 @@ window.openEditModal = async function(id) {
     if (editFileInput) editFileInput.value = '';
     if (editStatusBox) editStatusBox.classList.remove('active');
 
-    // Initialisation du gestionnaire de Jets pour les récits en prose publiés (masqué dans l'Atelier)
+    // Initialisation du gestionnaire de Jets pour les récits en prose publiés (masqué dans l'Atelier & Projets abandonnés)
     const draftModeBox = document.getElementById('editPdfDraftModeBox');
     const draftsManagerBox = document.getElementById('editDraftsManagerBox');
     if (draftModeBox) draftModeBox.style.display = 'none';
-    if (!isPoetry && !isInteractive && !effectiveWorkshopState && !currentlyInWorkshop) {
+    if (!isPoetry && !isInteractive && !effectiveWorkshopState && !effectiveAbandonedState && !currentlyInWorkshop && !currentlyAbandoned) {
       currentEditingDrafts = getWritingDrafts(writing).map(d => ({ ...d }));
       if (draftsManagerBox) draftsManagerBox.style.display = 'flex';
       renderEditDraftsManager();
@@ -7900,18 +8221,36 @@ function initEditForm() {
   }
 
   const editIsWorkshopInput = document.getElementById('editIsWorkshop');
+  const editIsAbandonedInput = document.getElementById('editIsAbandoned');
+  const editAbandonedNoteGroup = document.getElementById('editAbandonedNoteGroup');
+  const editAbandonedNoteInput = document.getElementById('editAbandonedNote');
+
+  function syncEditPlacementSwitches() {
+    const editDraftsBox = document.getElementById('editDraftsManagerBox');
+    const editPublishBanner = document.getElementById('editPublishFromWorkshopBanner');
+    const isPoetry = editCategory && editCategory.value === 'poesie';
+    const isInteractive = editCategory && editCategory.value === 'fiction-interactive';
+    const isWorkshopChecked = Boolean(editIsWorkshopInput && editIsWorkshopInput.checked);
+    const isAbandonedChecked = Boolean(editIsAbandonedInput && editIsAbandonedInput.checked);
+    if (editAbandonedNoteGroup) editAbandonedNoteGroup.style.display = isAbandonedChecked ? 'block' : 'none';
+    if (isWorkshopChecked || isAbandonedChecked) {
+      if (editDraftsBox) editDraftsBox.style.display = 'none';
+      if (editPublishBanner) editPublishBanner.style.display = 'none';
+    } else if (!isPoetry && !isInteractive && currentEditingWriting && !isWritingInWorkshop(currentEditingWriting) && !isWritingAbandoned(currentEditingWriting)) {
+      if (editDraftsBox) editDraftsBox.style.display = 'flex';
+    }
+  }
+
   if (editIsWorkshopInput) {
     editIsWorkshopInput.addEventListener('change', () => {
-      const editDraftsBox = document.getElementById('editDraftsManagerBox');
-      const editPublishBanner = document.getElementById('editPublishFromWorkshopBanner');
-      const isPoetry = editCategory && editCategory.value === 'poesie';
-      const isInteractive = editCategory && editCategory.value === 'fiction-interactive';
-      if (editIsWorkshopInput.checked) {
-        if (editDraftsBox) editDraftsBox.style.display = 'none';
-        if (editPublishBanner) editPublishBanner.style.display = 'none';
-      } else if (!isPoetry && !isInteractive && currentEditingWriting && !isWritingInWorkshop(currentEditingWriting.id)) {
-        if (editDraftsBox) editDraftsBox.style.display = 'flex';
-      }
+      if (editIsWorkshopInput.checked && editIsAbandonedInput) editIsAbandonedInput.checked = false;
+      syncEditPlacementSwitches();
+    });
+  }
+  if (editIsAbandonedInput) {
+    editIsAbandonedInput.addEventListener('change', () => {
+      if (editIsAbandonedInput.checked && editIsWorkshopInput) editIsWorkshopInput.checked = false;
+      syncEditPlacementSwitches();
     });
   }
 
@@ -7919,6 +8258,7 @@ function initEditForm() {
     const isPoetry = editCategory && editCategory.value === 'poesie';
     const isInteractive = editCategory && editCategory.value === 'fiction-interactive';
     const isWorkshopChecked = Boolean(editIsWorkshopInput && editIsWorkshopInput.checked);
+    const isAbandonedChecked = Boolean(editIsAbandonedInput && editIsAbandonedInput.checked);
 
     if (editSummaryGroup) editSummaryGroup.style.display = isPoetry ? 'none' : 'block';
     if (editSummaryLabel) editSummaryLabel.textContent = isInteractive ? 'Synopsis / Note d\'intention *' : 'Résumé *';
@@ -7934,8 +8274,8 @@ function initEditForm() {
     if (editMetricsGroupLabel) editMetricsGroupLabel.textContent = isInteractive ? 'Détails de jeu & lecture (Mots, Durée estimée)' : 'Détails de lecture (Pages, Mots, Temps estimé)';
 
     const editDraftsBox = document.getElementById('editDraftsManagerBox');
-    const wasInWorkshop = currentEditingWriting && isWritingInWorkshop(currentEditingWriting.id);
-    if (editDraftsBox) editDraftsBox.style.display = (!isPoetry && !isInteractive && !isWorkshopChecked && !wasInWorkshop) ? 'flex' : 'none';
+    const wasNonPublic = currentEditingWriting && (isWritingInWorkshop(currentEditingWriting) || isWritingAbandoned(currentEditingWriting));
+    if (editDraftsBox) editDraftsBox.style.display = (!isPoetry && !isInteractive && !isWorkshopChecked && !isAbandonedChecked && !wasNonPublic) ? 'flex' : 'none';
 
     if (isPoetry && editPoetryText && !editPoetryText.value.trim()) {
       const editSummary = document.getElementById('editSummary');
@@ -8083,7 +8423,8 @@ function initEditForm() {
     const isPoetryCat = editCategory && editCategory.value === 'poesie';
     const isInteractiveCat = editCategory && editCategory.value === 'fiction-interactive';
     const wantsWorkshop = Boolean(editIsWorkshopInput && editIsWorkshopInput.checked);
-    const wasInWorkshop = Boolean(currentEditingWriting && isWritingInWorkshop(currentEditingWriting.id));
+    const wantsAbandoned = Boolean(editIsAbandonedInput && editIsAbandonedInput.checked);
+    const wasNonPublic = Boolean(currentEditingWriting && (isWritingInWorkshop(currentEditingWriting) || isWritingAbandoned(currentEditingWriting)));
     const draftModeBox = document.getElementById('editPdfDraftModeBox');
     const radioNew = document.getElementById('editDraftModeNew');
     const newDraftFields = document.getElementById('editNewDraftFields');
@@ -8091,7 +8432,7 @@ function initEditForm() {
     const newDraftDate = document.getElementById('editNewDraftDate');
     const newDraftNote = document.getElementById('editNewDraftNote');
 
-    if (!isPoetryCat && !isInteractiveCat && !wantsWorkshop && !wasInWorkshop && !isOdt && draftModeBox) {
+    if (!isPoetryCat && !isInteractiveCat && !wantsWorkshop && !wantsAbandoned && !wasNonPublic && !isOdt && draftModeBox) {
       draftModeBox.style.display = 'flex';
       if (radioNew) radioNew.checked = true;
       if (newDraftFields) newDraftFields.style.display = 'block';
@@ -8218,15 +8559,19 @@ function initEditForm() {
     currentEditingWriting.displayDate = customDate || currentEditingWriting.displayDate || formatDisplayDate(currentEditingWriting.createdAt);
 
     const isInteractive = category === 'fiction-interactive';
-    const wantsWorkshop = Boolean(editIsWorkshopInput && editIsWorkshopInput.checked);
-    const wasInWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(currentEditingWriting.id) : false;
+    const wantsAbandoned = Boolean(editIsAbandonedInput && editIsAbandonedInput.checked);
+    const wantsWorkshop = !wantsAbandoned && Boolean(editIsWorkshopInput && editIsWorkshopInput.checked);
+    const wasInWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(currentEditingWriting) : false;
+    const wasAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(currentEditingWriting) : false;
+    const wantsNonPublic = wantsWorkshop || wantsAbandoned;
+    const wasNonPublic = wasInWorkshop || wasAbandoned;
 
     const pendingNewUpload = (!isInteractive && editFileInput.files && editFileInput.files[0]) ? editFileInput.files[0] : null;
     const pendingUploadIsOdt = Boolean(pendingNewUpload && (pendingNewUpload.type === 'application/vnd.oasis.opendocument.text' || (pendingNewUpload.name || '').toLowerCase().endsWith('.odt')));
     const currentFileIsOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(currentEditingWriting) : false;
     const resultingIsOdt = pendingNewUpload ? pendingUploadIsOdt : currentFileIsOdt;
 
-    if (!isInteractive && !isPoetry && !wantsWorkshop && resultingIsOdt) {
+    if (!isInteractive && !isPoetry && !wantsNonPublic && resultingIsOdt) {
       showToast('Pour publier cet écrit dans la vitrine publique, veuillez sélectionner un fichier PDF (.pdf).', '⚠️');
       return;
     }
@@ -8292,11 +8637,11 @@ function initEditForm() {
 
     // Synchronisation des jets (versions) pour les récits en prose
     const isProse = !isPoetry && !isInteractive;
-    const isPromotingToVitrineWithPdf = wasInWorkshop && !wantsWorkshop && Boolean(newFile) && !pendingUploadIsOdt;
-    const isAddingNewDraft = isProse && !wantsWorkshop && !isPromotingToVitrineWithPdf && newFile && (document.getElementById('editDraftModeNew')?.checked === true);
+    const isPromotingToVitrineWithPdf = wasNonPublic && !wantsNonPublic && Boolean(newFile) && !pendingUploadIsOdt;
+    const isAddingNewDraft = isProse && !wantsNonPublic && !isPromotingToVitrineWithPdf && newFile && (document.getElementById('editDraftModeNew')?.checked === true);
     let draftsToSave = [];
 
-    if (isProse && !wantsWorkshop) {
+    if (isProse && !wantsNonPublic) {
       if (isPromotingToVitrineWithPdf) {
         // Passage Atelier (.odt) -> Vitrine (.pdf) : on démarre proprement le Premier Jet sur le PDF publié
         draftsToSave = [{
@@ -8342,7 +8687,7 @@ function initEditForm() {
       await dbSaveWriting(currentEditingWriting, newFile);
 
       // Finalisation de l'historique des jets une fois le nouveau PDF uploadé sur Supabase
-      if (isProse && !wantsWorkshop && draftsToSave.length > 0) {
+      if (isProse && !wantsNonPublic && draftsToSave.length > 0) {
         if (newFile) {
           if (isAddingNewDraft) {
             const newLabel = (document.getElementById('editNewDraftLabel')?.value || '').trim() || formatJetOrdinalLabel(draftsToSave.length);
@@ -8441,11 +8786,15 @@ function initEditForm() {
         await syncSiteSettingsToCloud(false);
       }
 
-      // Prise en compte du statut Atelier (En cours vs Vitrine publique)
+      // Prise en compte du statut Projets abandonnés / Atelier / Vitrine publique
+      if (typeof setWritingAbandoned === 'function') {
+        const abNote = editAbandonedNoteInput ? editAbandonedNoteInput.value.trim() : '';
+        setWritingAbandoned(currentEditingWriting.id, wantsAbandoned, wantsAbandoned ? abNote : null, false);
+      }
       if (typeof setWritingInWorkshop === 'function') {
         setWritingInWorkshop(currentEditingWriting.id, wantsWorkshop, false);
-        await syncSiteSettingsToCloud(false);
       }
+      await syncSiteSettingsToCloud(false);
 
       // Prise en compte de la case Favori et de son message personnalisé
       const editIsFavorite = document.getElementById('editIsFavorite');
@@ -8463,13 +8812,16 @@ function initEditForm() {
       const modal = document.getElementById('editModal');
       if (modal) modal.classList.remove('active');
       showToast(
-        (wasInWorkshop && !wantsWorkshop)
+        (wasNonPublic && !wantsNonPublic)
           ? `« ${title} » a été publié dans la vitrine !`
-          : `L'écrit "${title}" a été modifié avec succès.`
+          : (wantsAbandoned && !wasAbandoned
+              ? `« ${title} » a été archivé dans vos Projets abandonnés (privé).`
+              : `L'écrit "${title}" a été modifié avec succès.`)
       );
       await refreshAdminWritings();
       await refreshShowcase();
       if (typeof refreshWorkshopView === 'function') await refreshWorkshopView();
+      if (typeof refreshAbandonedView === 'function') await refreshAbandonedView();
     } catch (err) {
       console.error('Erreur mise à jour:', err);
       showToast('Erreur lors de la mise à jour de l’écrit.');
@@ -8532,15 +8884,22 @@ function initDeleteModal() {
       const targetId = writingToDeleteId;
       try {
         await dbDeleteWriting(targetId);
+        let needsSettingsSync = false;
         if (typeof isWritingInWorkshop === 'function' && isWritingInWorkshop(targetId)) {
           setWritingInWorkshop(targetId, false, false);
-          await syncSiteSettingsToCloud(false);
+          needsSettingsSync = true;
         }
+        if (typeof isWritingAbandoned === 'function' && isWritingAbandoned(targetId)) {
+          setWritingAbandoned(targetId, false, '', false);
+          needsSettingsSync = true;
+        }
+        if (needsSettingsSync) await syncSiteSettingsToCloud(false);
         closeModal();
         showToast('Écrit supprimé avec succès.');
         await refreshAdminWritings();
         await refreshShowcase();
         if (typeof refreshWorkshopView === 'function') await refreshWorkshopView();
+        if (typeof refreshAbandonedView === 'function') await refreshAbandonedView();
       } catch (err) {
         console.error('Erreur suppression:', err);
         showToast('Erreur lors de la suppression.');
@@ -9110,6 +9469,8 @@ function getAllCurrentSiteSettings() {
     interactiveReleases: getInteractiveReleasesSettings(),
     writingDrafts: getAllWritingDraftsSettings(),
     workshopWritingIds: getWorkshopWritingIds(),
+    abandonedWritingIds: getAbandonedWritingIds(),
+    abandonedNotes: getAbandonedNotesMap(),
     updatedAt: updatedAt
   };
 }
@@ -9171,6 +9532,20 @@ function applyAllSiteSettings(settings, saveToLocal = true) {
         saveWorkshopWritingIds(settings.workshopWritingIds);
       } else {
         saveWorkshopWritingIds([]);
+      }
+    }
+    if (settings.abandonedWritingIds !== undefined) {
+      if (Array.isArray(settings.abandonedWritingIds)) {
+        saveAbandonedWritingIds(settings.abandonedWritingIds);
+      } else {
+        saveAbandonedWritingIds([]);
+      }
+    }
+    if (settings.abandonedNotes !== undefined) {
+      if (settings.abandonedNotes && typeof settings.abandonedNotes === 'object') {
+        saveAbandonedNotesMap(settings.abandonedNotes);
+      } else {
+        saveAbandonedNotesMap({});
       }
     }
     if (settings.customThemes !== undefined) {
@@ -9904,12 +10279,13 @@ async function renderAdminAnalytics(forceFetch = false) {
       ${topList.slice(0, 8).map(item => {
         const pct = Math.max(12, Math.round((item.count / maxViews) * 100));
         const catLabel = item.category ? (CATEGORIES_LABELS[item.category] || item.category) : '';
+        const isBetaItem = (typeof isWritingInWorkshop === 'function') && isWritingInWorkshop(item.id);
         return `
           <div class="top-writing-row">
             <div class="top-row-header">
               <span class="top-writing-title" title="${escapeHtml(item.title)}">
                 ${escapeHtml(item.title)}
-                ${catLabel ? `<span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-left:6px;">(${escapeHtml(catLabel)})</span>` : ''}
+                ${isBetaItem ? `<span style="font-size:0.74rem; color:#ea580c; font-weight:700; margin-left:6px;">(Béta-lecture)</span>` : (catLabel ? `<span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-left:6px;">(${escapeHtml(catLabel)})</span>` : '')}
               </span>
               <span class="top-writing-count">${item.count} lecture${item.count > 1 ? 's' : ''}</span>
             </div>
@@ -9931,7 +10307,20 @@ async function renderAdminAnalytics(forceFetch = false) {
       ${events.slice(0, 40).map(evt => {
         let icon = '🌐';
         let actionLabel = 'Visite de la vitrine';
-        if (evt.type === 'read_pdf') {
+        let isBetaEvent = false;
+        if (evt.type === 'visit_workshop') {
+          icon = '🚧';
+          actionLabel = "Visite de l'Atelier";
+          isBetaEvent = true;
+        } else if (evt.type === 'read_beta') {
+          icon = '🚧';
+          actionLabel = 'Lecture Béta';
+          isBetaEvent = true;
+        } else if (evt.type === 'download_beta') {
+          icon = '📥';
+          actionLabel = 'Téléchargement Béta';
+          isBetaEvent = true;
+        } else if (evt.type === 'read_pdf') {
           icon = '📖';
           actionLabel = 'Lecture PDF';
         } else if (evt.type === 'read_poetry') {
@@ -9952,6 +10341,7 @@ async function renderAdminAnalytics(forceFetch = false) {
         const fullDateStr = formatAnalyticsFullDateTime(evt.timestamp);
         const relTimeStr = formatAnalyticsRelativeTime(evt.timestamp);
         const showRelative = relTimeStr && relTimeStr !== fullDateStr;
+        const betaPill = isBetaEvent ? `<span class="event-pill beta-reader">🚧 Béta-lecteur</span>` : '';
         const devicePill = evt.device ? `<span class="event-pill">${evt.device === 'Mobile' ? '📱' : evt.device === 'Tablette' ? '📱' : '💻'} ${escapeHtml(evt.device)}</span>` : '';
         const isInsta = evt.source && String(evt.source).toLowerCase().includes('instagram');
         const sourcePill = evt.source ? `<span class="event-pill ${isInsta ? 'instagram' : ''}">${isInsta ? '📸 Instagram' : escapeHtml(evt.source)}</span>` : '';
@@ -9974,6 +10364,7 @@ async function renderAdminAnalytics(forceFetch = false) {
                 </span>
               </div>
               <div class="event-meta-line">
+                ${betaPill}
                 ${devicePill}
                 ${sourcePill}
               </div>
@@ -10112,8 +10503,8 @@ async function renderAdminDashboardStats() {
   let writings = [];
   try {
     const allWritings = await dbGetAllWritings();
-    // Exclure les projets en cours (Atelier) des statistiques officielles de l'œuvre
-    writings = (allWritings || []).filter(w => !isWritingInWorkshop(w));
+    // Exclure les projets en cours (Atelier) et les Projets abandonnés des statistiques officielles de l'œuvre
+    writings = (allWritings || []).filter(w => !isWritingInWorkshop(w) && !isWritingAbandoned(w));
   } catch (err) {
     console.error('Erreur chargement écrits pour dashboard:', err);
   }

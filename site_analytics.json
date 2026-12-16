@@ -1,11 +1,51 @@
 {
-  "totalVisits": 15,
+  "totalVisits": 19,
   "totalReads": 3,
   "totalDownloads": 0,
   "writingViews": {
     "qa_test_odt_local": 3
   },
   "events": [
+    {
+      "id": "evt_1797440828840_tlh0u",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797440828840
+    },
+    {
+      "id": "evt_1797440801212_j3fgk",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797440801212
+    },
+    {
+      "id": "evt_1797439391561_n37ec",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797439391561
+    },
+    {
+      "id": "evt_1797439350211_h4i11",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797439350211
+    },
     {
       "id": "evt_1797439128144_zzu55",
       "type": "read_pdf",
@@ -177,5 +217,5 @@
       "timestamp": 1797212686410
     }
   ],
-  "updatedAt": 1797439128400
+  "updatedAt": 1797440829236
 }

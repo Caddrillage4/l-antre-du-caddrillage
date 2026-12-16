@@ -1,5 +1,32 @@
 [
   {
+    "id": "1797439766097",
+    "title": "Projet St-Gosselin",
+    "category": "roman",
+    "summary": "\"Saint-Gosselin\" (titre provisoire) (roman d’anticipation satirique, en cours) — Dans une cité-État étouffée par la canicule de 2050 et privée d’Internet, une jeune femme condamnée à des TIG au sein d’une brigade paranormale de pacotille remonte la piste d’un « démon de la chaleur » au cœur de manœuvres politiques",
+    "poetryText": "",
+    "tags": [
+      "Social",
+      "Anticipation",
+      "Futur",
+      "Hard-SF",
+      "Dystopie",
+      "Absurde",
+      "Humour",
+      "Catastrophe"
+    ],
+    "displayDate": "Décembre 2026",
+    "pageCount": 111,
+    "wordCount": 35239,
+    "readingTime": "1h10",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1797439766097_1797439766098.odt",
+    "pdfFileName": "Projet R der.odt",
+    "pdfFileSize": "124.8 Ko",
+    "createdAt": 1797439766097,
+    "updatedAt": 1797439766097,
+    "isWorkshop": true
+  },
+  {
     "id": "1793364349676",
     "title": "Milles et une raisons de ne jamais écrire",
     "category": "fiction-interactive",

@@ -411,6 +411,8 @@ body.theme-os95 .site-tagline {
 body.theme-os95 #btnOpenAboutModal > svg,
 body.theme-os95 #btnOpenWorkshop > svg,
 body.theme-os95 #btnReturnFromWorkshop > svg,
+body.theme-os95 #btnOpenAbandoned > svg,
+body.theme-os95 #btnReturnFromAbandoned > svg,
 body.theme-os95 #btnOpenDownloadModal > svg,
 body.theme-os95 #btnOpenPersonalSpace > svg,
 body.theme-os95 #btnToggleSearch > svg,
@@ -436,6 +438,8 @@ body.theme-os95 #btnReturnShowcase > svg {
 body.theme-os95 #btnOpenAboutModal::before,
 body.theme-os95 #btnOpenWorkshop::before,
 body.theme-os95 #btnReturnFromWorkshop::before,
+body.theme-os95 #btnOpenAbandoned::before,
+body.theme-os95 #btnReturnFromAbandoned::before,
 body.theme-os95 #btnOpenDownloadModal::before,
 body.theme-os95 #btnOpenPersonalSpace::before,
 body.theme-os95 #btnToggleSearch::before,
@@ -477,6 +481,8 @@ body.theme-os95 .interactive-dl-item::before {
 body.theme-os95 #btnOpenAboutModal::before { background-image: url('os95/icons/txt.png'); }
 body.theme-os95 #btnOpenWorkshop::before { background-image: url('os95/icons/atelier.svg'); }
 body.theme-os95 #btnReturnFromWorkshop::before { background-image: url('os95/icons/back.svg'); }
+body.theme-os95 #btnOpenAbandoned::before { background-image: url('os95/icons/abandoned.svg'); }
+body.theme-os95 #btnReturnFromAbandoned::before { background-image: url('os95/icons/back.svg'); }
 body.theme-os95 #btnOpenDownloadModal::before { background-image: url('os95/icons/sysinfo.png'); }
 body.theme-os95 #btnOpenPersonalSpace::before { background-image: url('os95/icons/user.png'); }
 body.theme-os95 #btnToggleSearch::before { background-image: url('os95/icons/search.svg'); }
@@ -1362,6 +1368,26 @@ body.theme-os95 .badge-workshop-wip {
   background: #ffff80 !important;
   color: #000000 !important;
   border: 1px solid #000000 !important;
+}
+
+body.theme-os95 .badge-abandoned-private {
+  border-radius: 0 !important;
+  background: #d4d0c8 !important;
+  color: #404040 !important;
+  border: 1px solid #404040 !important;
+}
+
+body.theme-os95 .abandoned-note-box {
+  border-radius: 0 !important;
+  margin: 0 12px 10px !important;
+  background: #ffffe1 !important;
+  color: #000000 !important;
+  border: 1px solid #808080 !important;
+  border-left: 3px solid #800000 !important;
+}
+
+body.theme-os95 .abandoned-title {
+  color: #800000 !important;
 }
 
 body.theme-os95 .edit-publish-workshop-banner {
