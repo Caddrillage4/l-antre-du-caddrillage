@@ -1085,9 +1085,10 @@ body {
 
 .categories-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
   justify-content: center;
+  align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
   padding: 6px;
@@ -1095,21 +1096,24 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-sm);
+  transition: padding 0.25s ease;
 }
 
 .category-tab {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  padding: 8px 20px;
+  padding: 8px 15px;
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .category-tab:hover {
@@ -1129,33 +1133,34 @@ body {
   font-weight: 400;
 }
 
-/* Onglet "Autre" discret : masqué par défaut et révélé au survol de la barre des catégories (comme le + du dock) */
+/* Onglet "Autre" discret : masqué par défaut et s'allonge sur la droite au survol de la barre sans jamais épaissir la ligne */
 .category-tab[data-category="autre"] {
   opacity: 0;
   max-width: 0;
   padding-left: 0;
   padding-right: 0;
-  margin-left: -10px;
+  margin-left: -6px;
   overflow: hidden;
   white-space: nowrap;
   pointer-events: none;
-  transform: scale(0.88);
-  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.24s ease, max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1), padding-left 0.24s ease, padding-right 0.24s ease, margin-left 0.24s ease;
 }
 
 .categories-nav:hover .category-tab[data-category="autre"],
 .categories-nav:focus-within .category-tab[data-category="autre"],
 .category-tab[data-category="autre"].active {
   opacity: 1;
-  max-width: 180px;
-  padding-left: 20px;
-  padding-right: 20px;
+  max-width: 160px;
+  padding-left: 15px;
+  padding-right: 15px;
   margin-left: 0;
   pointer-events: auto;
-  transform: scale(1);
 }
 
 @media (hover: none), (max-width: 768px) {
+  .categories-nav {
+    flex-wrap: wrap;
+  }
   .category-tab[data-category="autre"] {
     opacity: 1;
     max-width: none;
@@ -1163,7 +1168,6 @@ body {
     padding-right: 14px;
     margin-left: 0;
     pointer-events: auto;
-    transform: none;
   }
 }
 
