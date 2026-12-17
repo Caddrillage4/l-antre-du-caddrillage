@@ -119,7 +119,30 @@
       "androidUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Android.apk"
     }
   },
-  "writingDrafts": {},
+  "writingDrafts": {
+    "1791911120682": [
+      {
+        "id": "jet_1",
+        "label": "1er jet",
+        "date": "Février 2026",
+        "note": "",
+        "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1791911120682.pdf",
+        "pdfFileName": "Illusion d'optique .pdf",
+        "pdfFileSize": "67.4 Ko",
+        "uploadedAt": 1791911120682
+      },
+      {
+        "id": "jet_1797512576516",
+        "label": "2e jet",
+        "date": "Décembre 2026",
+        "note": "",
+        "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1797513481654.pdf",
+        "pdfFileName": "Illusion d'optique (second jet).pdf",
+        "pdfFileSize": "111.3 Ko",
+        "uploadedAt": 1797513482287
+      }
+    ]
+  },
   "workshopWritingIds": [
     "1797439766097"
   ],
@@ -128,5 +151,5 @@
     "1797441373546"
   ],
   "abandonedNotes": {},
-  "updatedAt": 1797441485387
+  "updatedAt": 1797513482638
 }

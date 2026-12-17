@@ -1048,14 +1048,36 @@
       "Suspense"
     ],
     "displayDate": "Février 2026",
-    "pageCount": 8,
-    "wordCount": 3042,
-    "readingTime": "~16 min",
-    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1791911120682.pdf",
-    "pdfFileName": "Illusion d'optique .pdf",
-    "pdfFileSize": "67.4 Ko",
+    "pageCount": 10,
+    "wordCount": 4914,
+    "readingTime": "~25 min",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1797513481654.pdf",
+    "pdfFileName": "Illusion d'optique (second jet).pdf",
+    "pdfFileSize": "111.3 Ko",
     "createdAt": 1791911120682,
-    "updatedAt": 1791911120682
+    "updatedAt": 1797513481654,
+    "drafts": [
+      {
+        "id": "jet_1",
+        "label": "1er jet",
+        "date": "Février 2026",
+        "note": "",
+        "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1791911120682.pdf",
+        "pdfFileName": "Illusion d'optique .pdf",
+        "pdfFileSize": "67.4 Ko",
+        "uploadedAt": 1791911120682
+      },
+      {
+        "id": "jet_1797512576516",
+        "label": "2e jet",
+        "date": "Décembre 2026",
+        "note": "",
+        "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1797513481654.pdf",
+        "pdfFileName": "Illusion d'optique (second jet).pdf",
+        "pdfFileSize": "111.3 Ko",
+        "uploadedAt": 1797513482287
+      }
+    ]
   },
   {
     "id": "1791904998895",
