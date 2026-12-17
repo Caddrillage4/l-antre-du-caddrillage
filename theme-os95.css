@@ -626,6 +626,53 @@ body.theme-os95 .category-tab.active {
   border-bottom: 2px solid #c0c0c0 !important;
 }
 
+/* Onglet "Autre" masqué par défaut sous Antre 95 et révélé au survol de la barre d'onglets (ou s'il est actif) */
+body.theme-os95 .category-tab[data-category="autre"] {
+  opacity: 0 !important;
+  max-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: -2px !important;
+  border-top-width: 0 !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  transition: opacity 0.22s ease, max-width 0.26s cubic-bezier(0.16, 1, 0.3, 1), padding 0.22s ease, margin 0.22s ease !important;
+}
+
+body.theme-os95 .categories-nav:hover .category-tab[data-category="autre"],
+body.theme-os95 .categories-nav:focus-within .category-tab[data-category="autre"],
+body.theme-os95 .category-tab[data-category="autre"].active {
+  opacity: 1 !important;
+  max-width: 180px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  margin-left: 0 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px 0 0 #808080 !important;
+  pointer-events: auto !important;
+}
+
+@media (hover: none), (max-width: 640px) {
+  body.theme-os95 .category-tab[data-category="autre"] {
+    opacity: 1 !important;
+    max-width: none !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    margin-left: 0 !important;
+    border-top: 2px solid #ffffff !important;
+    border-left: 2px solid #ffffff !important;
+    border-right: 2px solid #000000 !important;
+    box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px 0 0 #808080 !important;
+    pointer-events: auto !important;
+  }
+}
+
 body.theme-os95 .category-count {
   font-size: 12px !important;
   color: #444444 !important;

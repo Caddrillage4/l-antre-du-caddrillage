@@ -1129,6 +1129,44 @@ body {
   font-weight: 400;
 }
 
+/* Onglet "Autre" discret : masqué par défaut et révélé au survol de la barre des catégories (comme le + du dock) */
+.category-tab[data-category="autre"] {
+  opacity: 0;
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: -10px;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: scale(0.88);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.categories-nav:hover .category-tab[data-category="autre"],
+.categories-nav:focus-within .category-tab[data-category="autre"],
+.category-tab[data-category="autre"].active {
+  opacity: 1;
+  max-width: 180px;
+  padding-left: 20px;
+  padding-right: 20px;
+  margin-left: 0;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+@media (hover: none), (max-width: 768px) {
+  .category-tab[data-category="autre"] {
+    opacity: 1;
+    max-width: none;
+    padding-left: 14px;
+    padding-right: 14px;
+    margin-left: 0;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
 /* =========================================================
    GRILLE ET CARTES DE LA VITRINE
    ========================================================= */
