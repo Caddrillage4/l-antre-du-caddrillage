@@ -6275,6 +6275,25 @@ body.theme-halloween .pdfjs-reader-viewport {
   border: 1px solid rgba(14, 165, 233, 0.35);
 }
 
+.folder-upload-row {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.btn-folder-upload {
+  width: 100%;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.folder-upload-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .btn-sm-publish-workshop {
   background: rgba(16, 185, 129, 0.14) !important;
   color: #059669 !important;

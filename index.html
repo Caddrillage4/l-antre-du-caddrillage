@@ -422,10 +422,17 @@
             <div class="form-group" id="pubPdfGroup">
               <label class="form-label" id="pubPdfLabel">Document PDF de l'écrit *</label>
               <div class="pdf-upload-box" id="uploadDropZone">
-                <input type="file" id="pubPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html">
+                <input type="file" id="pubPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html,.zip,application/zip">
                 <span class="upload-icon">📄</span>
                 <p class="upload-text" id="pubPdfDropText">Cliquez ou glissez-déposez le fichier PDF ici</p>
                 <p class="upload-subtext" id="pubPdfDropSubtext">Format PDF (ou .odt LibreOffice si placé dans l'Atelier en cours)</p>
+              </div>
+              <div class="folder-upload-row" id="pubFolderUploadRow" style="display: none;">
+                <input type="file" id="pubFolderInput" webkitdirectory directory multiple style="display: none;">
+                <button type="button" class="btn-secondary btn-folder-upload" id="btnSelectPubFolder">
+                  <span>📁 Choisir un dossier entier (site HTML + images, CSS, sons...)</span>
+                </button>
+                <span class="folder-upload-hint">Vous pouvez aussi glisser-déposer directement un dossier ou une archive .zip dans la zone ci-dessus.</span>
               </div>
               <div class="file-selected-status" id="fileStatusBox">
                 <div>
@@ -1526,10 +1533,17 @@
               PDF actuel conservé : document.pdf
             </p>
             <div class="pdf-upload-box" id="editUploadDropZone">
-              <input type="file" id="editPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html">
+              <input type="file" id="editPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html,.zip,application/zip">
               <span class="upload-icon">📄</span>
               <p class="upload-text" id="editPdfDropText">Sélectionner un nouveau PDF (ou .odt si dans l'Atelier)</p>
               <p class="upload-subtext">Laissez vide pour conserver le fichier actuel</p>
+            </div>
+            <div class="folder-upload-row" id="editFolderUploadRow" style="display: none;">
+              <input type="file" id="editFolderInput" webkitdirectory directory multiple style="display: none;">
+              <button type="button" class="btn-secondary btn-folder-upload" id="btnSelectEditFolder">
+                <span>📁 Remplacer par un dossier entier (site HTML + images...)</span>
+              </button>
+              <span class="folder-upload-hint">Ou glissez-déposez directement un dossier ou une archive .zip ci-dessus.</span>
             </div>
             <div class="file-selected-status" id="editFileStatusBox">
               <div>

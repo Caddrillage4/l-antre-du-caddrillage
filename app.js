@@ -713,6 +713,28 @@ function dbCacheWritingHtmlLocal(writingId, htmlContent, htmlFileName = '') {
   }
 }
 
+// Mise en cache locale dans IndexedDB d'une archive ZIP de site HTML (catégorie Autre)
+function dbCacheWritingZipLocal(writingId, zipBlob, zipFileName = '') {
+  if (!db || !writingId || !(zipBlob instanceof Blob)) return;
+  try {
+    if (!db.objectStoreNames.contains(DB_CONFIG.storeName)) return;
+    const transaction = db.transaction([DB_CONFIG.storeName], 'readwrite');
+    const store = transaction.objectStore(DB_CONFIG.storeName);
+    const getReq = store.get(String(writingId));
+    getReq.onsuccess = () => {
+      const existing = getReq.result;
+      if (existing) {
+        existing.zipBlob = zipBlob;
+        existing.pdfBlob = zipBlob;
+        if (zipFileName) existing.zipFileName = zipFileName;
+        store.put(existing);
+      }
+    };
+  } catch (e) {
+    console.warn('Erreur cache ZIP IndexedDB:', e);
+  }
+}
+
 // Suppression d'un écrit (Supabase + local + file hors-ligne)
 async function dbDeleteWriting(id) {
   const client = getSupabaseClient();
@@ -3746,6 +3768,157 @@ function isHtmlDocument(writing, draft = null) {
   return false;
 }
 
+function isHtmlSiteZipDocument(writing, draft = null) {
+  if (!writing || writing.category === 'fiction-interactive') return false;
+  const candidates = [
+    draft && draft.pdfFileName,
+    draft && draft.pdfUrl,
+    writing && writing.pdfFileName,
+    writing && writing.zipFileName,
+    writing && writing.pdfUrl,
+    writing && writing.localZipPath
+  ];
+  for (const c of candidates) {
+    if (!c) continue;
+    const clean = String(c).toLowerCase().split('?')[0];
+    if (clean.endsWith('.zip')) return true;
+  }
+  const blob = (draft && draft.pdfBlob) || (writing && (writing.zipBlob || writing.pdfBlob));
+  if (blob && blob.type && blob.type.toLowerCase().includes('zip')) return true;
+  return false;
+}
+
+function isWebDocument(writing, draft = null) {
+  return isHtmlDocument(writing, draft) || isHtmlSiteZipDocument(writing, draft);
+}
+
+// Empaquette un dossier (issu de <input webkitdirectory> ou drag-and-drop) en archive .zip exploitable
+async function packDirectoryItemsToZip(items, fallbackFolderName = 'site_html') {
+  if (!window.JSZip) {
+    throw new Error('Bibliothèque JSZip indisponible pour empaqueter le dossier.');
+  }
+  const isIgnoredPath = (relPath) => {
+    const parts = String(relPath || '').split('/').filter(Boolean);
+    if (parts.length === 0) return true;
+    const fileName = parts[parts.length - 1];
+    if (fileName.startsWith('.') || fileName === 'Thumbs.db' || fileName === 'desktop.ini') return true;
+    return parts.some(p => p === '__MACOSX' || p === '.git' || p === 'node_modules');
+  };
+
+  const cleanItems = (items || []).filter(item => item && item.file && !isIgnoredPath(item.relativePath));
+  if (cleanItems.length === 0) {
+    throw new Error('Le dossier sélectionné ne contient aucun fichier exploitable.');
+  }
+
+  // Trouver le fichier HTML principal (index.html à la plus faible profondeur en priorité)
+  const htmlCandidates = cleanItems.filter(it => {
+    const l = it.relativePath.toLowerCase();
+    return l.endsWith('.html') || l.endsWith('.htm');
+  });
+  if (htmlCandidates.length === 0) {
+    throw new Error("Aucun fichier .html trouvé dans ce dossier. Vérifiez qu'il contient bien une page web.");
+  }
+
+  htmlCandidates.sort((a, b) => {
+    const aBase = a.relativePath.split('/').pop().toLowerCase();
+    const bBase = b.relativePath.split('/').pop().toLowerCase();
+    const aIsIdx = (aBase === 'index.html' || aBase === 'index.htm') ? 0 : 1;
+    const bIsIdx = (bBase === 'index.html' || bBase === 'index.htm') ? 0 : 1;
+    if (aIsIdx !== bIsIdx) return aIsIdx - bIsIdx;
+    return a.relativePath.split('/').length - b.relativePath.split('/').length;
+  });
+
+  const mainHtmlItem = htmlCandidates[0];
+  let mainHtmlText = '';
+  try {
+    mainHtmlText = await mainHtmlItem.file.text();
+  } catch (e) {}
+
+  // Déduire un nom propre pour l'archive ZIP
+  const firstSegment = cleanItems[0].relativePath.split('/').filter(Boolean)[0] || fallbackFolderName;
+  const folderLabel = cleanItems.every(it => it.relativePath.startsWith(firstSegment + '/'))
+    ? firstSegment
+    : fallbackFolderName;
+
+  const zip = new JSZip();
+  for (const item of cleanItems) {
+    const buf = await item.file.arrayBuffer();
+    zip.file(item.relativePath, buf);
+  }
+
+  const zipBlob = await zip.generateAsync({
+    type: 'blob',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 }
+  });
+
+  const safeZipName = `${slugify(folderLabel || 'site_html')}.zip`;
+  const zipFile = new File([zipBlob], safeZipName, { type: 'application/zip' });
+
+  return {
+    zipFile,
+    folderLabel,
+    fileCount: cleanItems.length,
+    mainHtmlText,
+    mainHtmlName: mainHtmlItem.relativePath.split('/').pop()
+  };
+}
+
+// Lecture récursive d'un dossier glissé-déposé depuis le Finder / Explorateur
+async function readDroppedDirectoryEntry(dirEntry, basePath = '') {
+  const results = [];
+  const reader = dirEntry.createReader();
+
+  const readBatch = () => new Promise((resolve, reject) => {
+    reader.readEntries(resolve, reject);
+  });
+
+  let batch = [];
+  do {
+    batch = await readBatch();
+    for (const entry of batch) {
+      const nextPath = basePath ? `${basePath}/${entry.name}` : entry.name;
+      if (entry.isFile) {
+        const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+        results.push({ relativePath: nextPath, file });
+      } else if (entry.isDirectory) {
+        const nested = await readDroppedDirectoryEntry(entry, nextPath);
+        results.push(...nested);
+      }
+    }
+  } while (batch.length > 0);
+
+  return results;
+}
+
+async function analyzeHtmlSiteZipFile(zipFileOrBlob) {
+  if (!zipFileOrBlob || !window.JSZip) return null;
+  try {
+    const zip = await JSZip.loadAsync(zipFileOrBlob);
+    const htmlEntries = [];
+    for (const name in zip.files) {
+      const e = zip.files[name];
+      if (e.dir || name.includes('__MACOSX') || name.split('/').pop().startsWith('.')) continue;
+      const lower = name.toLowerCase();
+      if (lower.endsWith('.html') || lower.endsWith('.htm')) htmlEntries.push(e);
+    }
+    if (htmlEntries.length === 0) return null;
+    htmlEntries.sort((a, b) => {
+      const aBase = a.name.split('/').pop().toLowerCase();
+      const bBase = b.name.split('/').pop().toLowerCase();
+      const aIdx = (aBase === 'index.html' || aBase === 'index.htm') ? 0 : 1;
+      const bIdx = (bBase === 'index.html' || bBase === 'index.htm') ? 0 : 1;
+      if (aIdx !== bIdx) return aIdx - bIdx;
+      return a.name.split('/').length - b.name.split('/').length;
+    });
+    const htmlStr = await htmlEntries[0].async('string');
+    return await analyzeHtmlFile(htmlStr);
+  } catch (err) {
+    console.warn('Erreur analyse site ZIP:', err);
+    return null;
+  }
+}
+
 async function analyzeHtmlFile(fileOrBlob) {
   if (!fileOrBlob) return null;
   try {
@@ -3901,7 +4074,7 @@ async function refreshAbandonedView() {
 function isProseDraftEligible(writing) {
   if (!writing) return false;
   if (writing.category === 'poesie' || writing.category === 'fiction-interactive') return false;
-  if (isHtmlDocument(writing) || isOdtDocument(writing)) return false;
+  if (isWebDocument(writing) || isOdtDocument(writing)) return false;
   return true;
 }
 
@@ -4055,7 +4228,8 @@ function renderWritingCard(writing, options = {}) {
   const isPoetry = writing.category === 'poesie';
   const isInteractive = writing.category === 'fiction-interactive';
   const isOdt = isOdtDocument(writing);
-  const isHtml = isHtmlDocument(writing);
+  const isHtmlZip = isHtmlSiteZipDocument(writing);
+  const isHtml = isHtmlDocument(writing) || isHtmlZip;
   const categoryLabel = CATEGORIES_LABELS[writing.category] || writing.category;
   const isFav = (typeof isWritingFavorite === 'function') ? isWritingFavorite(writing.id) : false;
   const favBadgeText = (isFav && typeof getWritingFavoriteBadgeText === 'function')
@@ -4283,7 +4457,7 @@ function renderWritingCard(writing, options = {}) {
   const drafts = showDraftsUi ? getWritingDrafts(writing) : [];
   const oldestDraft = drafts[0] || null;
   const proseCardDate = (showDraftsUi && oldestDraft && oldestDraft.date) ? escapeHtml(oldestDraft.date) : formattedDate;
-  const docFormatLabel = isHtml ? 'HTML' : (isOdt ? 'ODT' : 'PDF');
+  const docFormatLabel = isHtmlZip ? 'ZIP' : (isHtml ? 'HTML' : (isOdt ? 'ODT' : 'PDF'));
 
   const draftsListHtml = drafts.map((draft, idx) => {
     const isLatest = idx === drafts.length - 1;
@@ -4314,9 +4488,9 @@ function renderWritingCard(writing, options = {}) {
       <div class="card-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
-          ${isHtml ? `<span class="badge-html-doc" style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;">HTML</span>` : ''}
-          ${isWorkshopContext ? `<span class="badge-workshop-wip">En cours${isOdt ? ' · .odt' : (isHtml ? ' · .html' : '')}</span>` : ''}
-          ${isAbandonedContext ? `<span class="badge-abandoned-private">Abandonné (Privé)${isOdt ? ' · .odt' : (isHtml ? ' · .html' : '')}</span>` : ''}
+          ${isHtml ? `<span class="badge-html-doc" style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;">${isHtmlZip ? 'Site HTML' : 'HTML'}</span>` : ''}
+          ${isWorkshopContext ? `<span class="badge-workshop-wip">En cours${isOdt ? ' · .odt' : (isHtmlZip ? ' · .zip' : (isHtml ? ' · .html' : ''))}</span>` : ''}
+          ${isAbandonedContext ? `<span class="badge-abandoned-private">Abandonné (Privé)${isOdt ? ' · .odt' : (isHtmlZip ? ' · .zip' : (isHtml ? ' · .html' : ''))}</span>` : ''}
           ${isFav && !isNonPublicContext ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
         </div>
         <span class="card-date">${proseCardDate}</span>
@@ -5236,8 +5410,8 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
 }
 
 function openPdfReader(writing, targetDraft = null) {
-  // Si le document est une page HTML autonome (catégorie Autre), ouvrir la grande visionneuse HTML dédiée
-  if (isHtmlDocument(writing, targetDraft)) {
+  // Si le document est une page HTML autonome ou un site HTML (.zip) dans Autre, ouvrir la grande visionneuse HTML dédiée
+  if (isWebDocument(writing, targetDraft)) {
     openHtmlViewerModal(writing);
     return;
   }
@@ -5443,13 +5617,14 @@ function downloadPdfFile(writing, targetDraft = null) {
   const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing) : false;
   const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
   const activeDraft = targetDraft || (!isWorkshop && !isAbandoned && isProseDraftEligible(writing) ? getLatestWritingDraft(writing) : null);
-  const isHtml = (typeof isHtmlDocument === 'function') ? isHtmlDocument(writing, activeDraft) : false;
-  const isOdt = !isHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(writing, activeDraft) : false);
-  let downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl;
+  const isHtmlZip = (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument(writing, activeDraft) : false;
+  const isHtml = !isHtmlZip && ((typeof isHtmlDocument === 'function') ? isHtmlDocument(writing, activeDraft) : false);
+  const isOdt = !isHtmlZip && !isHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(writing, activeDraft) : false);
+  let downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl || (isHtmlZip ? writing.localZipPath : '');
   let shouldRevoke = false;
 
   if (!downloadUrl) {
-    const blob = (activeDraft && activeDraft.pdfBlob) || writing.pdfBlob;
+    const blob = (activeDraft && activeDraft.pdfBlob) || (isHtmlZip ? (writing.zipBlob || writing.pdfBlob) : writing.pdfBlob);
     if (blob) {
       downloadUrl = URL.createObjectURL(blob);
       shouldRevoke = true;
@@ -5460,14 +5635,14 @@ function downloadPdfFile(writing, targetDraft = null) {
   }
 
   if (!downloadUrl) {
-    showToast(`Document ${isHtml ? 'HTML' : (isOdt ? 'ODT' : 'PDF')} introuvable.`);
+    showToast(`Document ${isHtmlZip ? 'ZIP' : (isHtml ? 'HTML' : (isOdt ? 'ODT' : 'PDF'))} introuvable.`);
     return;
   }
 
-  const defaultExt = isHtml ? 'html' : (isOdt ? 'odt' : 'pdf');
+  const defaultExt = isHtmlZip ? 'zip' : (isHtml ? 'html' : (isOdt ? 'odt' : 'pdf'));
   const a = document.createElement('a');
   a.href = downloadUrl;
-  a.download = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || writing.htmlFileName || `${slugify(writing.title)}.${defaultExt}`;
+  a.download = (activeDraft && activeDraft.pdfFileName) || writing.pdfFileName || writing.zipFileName || writing.htmlFileName || `${slugify(writing.title)}.${defaultExt}`;
   a.target = '_blank';
   document.body.appendChild(a);
   a.click();
@@ -5478,7 +5653,7 @@ function downloadPdfFile(writing, targetDraft = null) {
   }
   if (typeof trackAnalyticsEvent === 'function' && !isAbandoned) {
     trackAnalyticsEvent({
-      type: isWorkshop ? 'download_beta' : (isHtml ? 'download_html' : 'download_pdf'),
+      type: isWorkshop ? 'download_beta' : ((isHtml || isHtmlZip) ? 'download_html' : 'download_pdf'),
       writingId: writing.id,
       title: writing.title,
       category: writing.category
@@ -5488,12 +5663,233 @@ function downloadPdfFile(writing, targetDraft = null) {
 }
 
 // =========================================================
-// VISIONNEUSE HTML AUTONOME (CATÉGORIE AUTRE)
-// Stockée sur Supabase, mise en cache IndexedDB navigateur & embarquée dans l'app locale
+// VISIONNEUSE HTML AUTONOME & SITES COMPLETS (.HTML OU DOSSIER/.ZIP)
+// Stockés sur Supabase, mis en cache IndexedDB navigateur & embarqués dans l'app locale
 // =========================================================
 let activeHtmlViewerBlobUrl = null;
+let activeHtmlViewerBlobUrls = [];
 let currentHtmlViewerWriting = null;
 let htmlViewerSessionToken = 0;
+
+function revokeHtmlViewerBlobUrls() {
+  if (Array.isArray(activeHtmlViewerBlobUrls)) {
+    for (const u of activeHtmlViewerBlobUrls) {
+      try { URL.revokeObjectURL(u); } catch (e) {}
+    }
+  }
+  activeHtmlViewerBlobUrls = [];
+  if (activeHtmlViewerBlobUrl) {
+    try { URL.revokeObjectURL(activeHtmlViewerBlobUrl); } catch (e) {}
+    activeHtmlViewerBlobUrl = null;
+  }
+}
+
+async function resolveHtmlSiteZipBlob(writing) {
+  if (!writing) return null;
+
+  // 1. Blob local déjà en mémoire / IndexedDB (tout juste uploadé ou déjà mis en cache)
+  if (writing.zipBlob instanceof Blob) return writing.zipBlob;
+  if (writing.pdfBlob instanceof Blob && isHtmlSiteZipDocument(writing)) return writing.pdfBlob;
+
+  // 2. En ligne : téléchargement depuis Supabase + mise en cache IndexedDB navigateur
+  if (navigator.onLine && writing.pdfUrl) {
+    try {
+      const resp = await fetch(writing.pdfUrl);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 0) {
+          writing.zipBlob = blob;
+          dbCacheWritingZipLocal(writing.id, blob, writing.pdfFileName || writing.zipFileName || '');
+          return blob;
+        }
+      }
+    } catch (e) {
+      console.warn('Fallback cache local ZIP site (Supabase indisponible):', e);
+    }
+  }
+
+  // 3. Fallback app locale hors-ligne : fichier local embarqué (offline_sites/<id>.zip)
+  let localZipPath = writing.localZipPath || '';
+  if (!localZipPath) {
+    try {
+      const seedRes = await fetch('seed_writings.json');
+      if (seedRes.ok) {
+        const seedData = await seedRes.json();
+        if (Array.isArray(seedData)) {
+          const found = seedData.find(item => String(item.id) === String(writing.id));
+          if (found && found.localZipPath) localZipPath = found.localZipPath;
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (localZipPath) {
+    try {
+      const localRes = await fetch(localZipPath);
+      if (localRes.ok) {
+        const blob = await localRes.blob();
+        if (blob && blob.size > 0) {
+          writing.zipBlob = blob;
+          dbCacheWritingZipLocal(writing.id, blob, writing.pdfFileName || writing.zipFileName || '');
+          return blob;
+        }
+      }
+    } catch (e) {}
+  }
+
+  return null;
+}
+
+// Monte un site web complet (.zip contenant HTML + images + CSS + JS + sons + sous-pages) en VFS Blob URLs
+async function mountStandaloneWebSiteZip(zipBlobOrBuffer) {
+  if (!window.JSZip) {
+    throw new Error('Bibliothèque JSZip indisponible.');
+  }
+
+  const zip = await JSZip.loadAsync(zipBlobOrBuffer);
+  const isIgnored = (name) => {
+    const parts = name.split('/').filter(Boolean);
+    if (parts.length === 0) return true;
+    const base = parts[parts.length - 1];
+    return name.endsWith('/') || base.startsWith('.') || base === 'Thumbs.db' || parts.some(p => p === '__MACOSX' || p === '.git');
+  };
+
+  const validEntries = [];
+  for (const filename in zip.files) {
+    const entry = zip.files[filename];
+    if (!entry.dir && !isIgnored(filename)) {
+      validEntries.push(entry);
+    }
+  }
+
+  if (validEntries.length === 0) {
+    throw new Error("L'archive ZIP du site ne contient aucun fichier exploitable.");
+  }
+
+  // Détection d'un dossier racine englobant (ex: "MonSite/")
+  let commonPrefix = '';
+  const firstSlash = validEntries[0].name.indexOf('/');
+  if (firstSlash !== -1) {
+    const candidate = validEntries[0].name.substring(0, firstSlash + 1);
+    if (validEntries.every(e => e.name.startsWith(candidate))) {
+      commonPrefix = candidate;
+    }
+  }
+
+  const htmlEntries = [];
+  const cssJsEntries = [];
+  const binaryAssetEntries = [];
+
+  for (const entry of validEntries) {
+    const lower = entry.name.toLowerCase();
+    if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+      htmlEntries.push(entry);
+    } else if (lower.endsWith('.css') || lower.endsWith('.js')) {
+      cssJsEntries.push(entry);
+    } else {
+      binaryAssetEntries.push(entry);
+    }
+  }
+
+  if (htmlEntries.length === 0) {
+    throw new Error("Aucun fichier .html trouvé dans cette archive.");
+  }
+
+  // Sélection de la page d'entrée (index.html à la plus faible profondeur en priorité)
+  htmlEntries.sort((a, b) => {
+    const aBase = a.name.split('/').pop().toLowerCase();
+    const bBase = b.name.split('/').pop().toLowerCase();
+    const aIsIdx = (aBase === 'index.html' || aBase === 'index.htm') ? 0 : 1;
+    const bIsIdx = (bBase === 'index.html' || bBase === 'index.htm') ? 0 : 1;
+    if (aIsIdx !== bIsIdx) return aIsIdx - bIsIdx;
+    return a.name.split('/').length - b.name.split('/').length;
+  });
+
+  const mainHtmlEntry = htmlEntries[0];
+  const secondaryHtmlEntries = htmlEntries.slice(1);
+
+  const vfsMap = {};
+  const createdUrls = [];
+
+  const registerVfsKey = (rawPath, blobUrl) => {
+    if (!rawPath || !blobUrl) return;
+    const clean = rawPath.replace(/^(\.\/|\/)/, '');
+    const base = clean.split('/').pop();
+    const addKey = (k) => {
+      if (!k) return;
+      vfsMap[k] = blobUrl;
+      vfsMap[k.toLowerCase()] = blobUrl;
+      try { vfsMap[encodeURI(k)] = blobUrl; } catch (e) {}
+    };
+
+    addKey(rawPath);
+    addKey(clean);
+    addKey(`./${clean}`);
+    addKey(`/${clean}`);
+    addKey(`../${clean}`);
+    if (!vfsMap[base]) {
+      addKey(base);
+      addKey(`./${base}`);
+      addKey(`/${base}`);
+      addKey(`../${base}`);
+      try { vfsMap[encodeURIComponent(base)] = blobUrl; } catch (e) {}
+    }
+
+    if (commonPrefix && rawPath.startsWith(commonPrefix)) {
+      const withoutPrefix = rawPath.substring(commonPrefix.length);
+      addKey(withoutPrefix);
+      addKey(`./${withoutPrefix}`);
+      addKey(`/${withoutPrefix}`);
+      addKey(`../${withoutPrefix}`);
+    }
+  };
+
+  // PASSE 1a : Images, polices, sons, vidéos, JSON, SVG...
+  for (const entry of binaryAssetEntries) {
+    const mimeType = getVfsMimeType(entry.name);
+    const ab = await entry.async('arraybuffer');
+    const blobUrl = URL.createObjectURL(new Blob([ab], { type: mimeType }));
+    createdUrls.push(blobUrl);
+    registerVfsKey(entry.name, blobUrl);
+  }
+
+  // PASSE 1b : Feuilles CSS & scripts JS (réécriture des url(...) d'images / polices à l'intérieur)
+  for (const entry of cssJsEntries) {
+    const mimeType = getVfsMimeType(entry.name);
+    let text = await entry.async('string');
+    text = rewriteContentReferences(text, vfsMap);
+    const blobUrl = URL.createObjectURL(new Blob([text], { type: mimeType }));
+    createdUrls.push(blobUrl);
+    registerVfsKey(entry.name, blobUrl);
+  }
+
+  // PASSE 2 : Pages HTML secondaires (liens internes, iframes...)
+  const interceptorPass2 = buildVfsRuntimeInterceptorScript(vfsMap);
+  for (const entry of secondaryHtmlEntries) {
+    let subHtml = await entry.async('string');
+    subHtml = rewriteContentReferences(subHtml, vfsMap);
+    subHtml = injectScriptIntoHtml(subHtml, interceptorPass2);
+    const subBlobUrl = URL.createObjectURL(new Blob([subHtml], { type: 'text/html; charset=utf-8' }));
+    createdUrls.push(subBlobUrl);
+    registerVfsKey(entry.name, subBlobUrl);
+  }
+
+  // PASSE 3 : Page HTML principale (index.html)
+  let mainHtml = await mainHtmlEntry.async('string');
+  mainHtml = rewriteContentReferences(mainHtml, vfsMap);
+  const finalInterceptor = buildVfsRuntimeInterceptorScript(vfsMap);
+  mainHtml = injectScriptIntoHtml(mainHtml, finalInterceptor);
+
+  const mainBlobUrl = URL.createObjectURL(new Blob([mainHtml], { type: 'text/html; charset=utf-8' }));
+  createdUrls.push(mainBlobUrl);
+
+  return {
+    mainBlobUrl,
+    mainHtml,
+    htmlFilename: mainHtmlEntry.name.split('/').pop(),
+    createdUrls
+  };
+}
 
 async function resolveHtmlWritingContent(writing) {
   if (!writing) return '';
@@ -5564,10 +5960,7 @@ async function openHtmlViewerModal(writing) {
 
   if (!modal || !iframe) return;
 
-  if (activeHtmlViewerBlobUrl) {
-    URL.revokeObjectURL(activeHtmlViewerBlobUrl);
-    activeHtmlViewerBlobUrl = null;
-  }
+  revokeHtmlViewerBlobUrls();
 
   htmlViewerSessionToken += 1;
   const token = htmlViewerSessionToken;
@@ -5575,11 +5968,13 @@ async function openHtmlViewerModal(writing) {
 
   const isInWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing) : false;
   const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
+  const isZipSite = isHtmlSiteZipDocument(writing);
 
   if (container) container.classList.remove('is-fullscreen');
   if (titleEl) titleEl.textContent = writing.title || 'Document HTML';
-  if (loaderText) loaderText.textContent = 'Chargement de la page HTML...';
+  if (loaderText) loaderText.textContent = isZipSite ? 'Décompression et montage du site complet...' : 'Chargement de la page HTML...';
   if (loader) loader.style.display = 'flex';
+  iframe.removeAttribute('srcdoc');
   iframe.src = 'about:blank';
 
   if (commentBtn) {
@@ -5599,20 +5994,51 @@ async function openHtmlViewerModal(writing) {
   modal.classList.add('active');
 
   try {
-    const htmlContent = await resolveHtmlWritingContent(writing);
-    if (token !== htmlViewerSessionToken) return;
+    let mainUrl = '';
+    let downloadHref = '';
+    let fileName = '';
 
-    if (!htmlContent) {
-      throw new Error('Contenu HTML introuvable (vérifiez la connexion ou réessayez).');
+    if (isZipSite) {
+      const zipBlob = await resolveHtmlSiteZipBlob(writing);
+      if (token !== htmlViewerSessionToken) return;
+      if (!zipBlob) {
+        throw new Error('Archive du site (.zip) introuvable (vérifiez la connexion ou réessayez).');
+      }
+
+      const mounted = await mountStandaloneWebSiteZip(zipBlob);
+      if (token !== htmlViewerSessionToken) {
+        mounted.createdUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+        return;
+      }
+
+      activeHtmlViewerBlobUrls = mounted.createdUrls;
+      activeHtmlViewerBlobUrl = mounted.mainBlobUrl;
+      mainUrl = mounted.mainBlobUrl;
+
+      const zipDlUrl = URL.createObjectURL(zipBlob);
+      activeHtmlViewerBlobUrls.push(zipDlUrl);
+      downloadHref = zipDlUrl;
+      fileName = writing.pdfFileName || writing.zipFileName || `${slugify(writing.title)}.zip`;
+    } else {
+      const htmlContent = await resolveHtmlWritingContent(writing);
+      if (token !== htmlViewerSessionToken) return;
+
+      if (!htmlContent) {
+        throw new Error('Contenu HTML introuvable (vérifiez la connexion ou réessayez).');
+      }
+
+      const htmlBlob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
+      activeHtmlViewerBlobUrl = URL.createObjectURL(htmlBlob);
+      activeHtmlViewerBlobUrls = [activeHtmlViewerBlobUrl];
+      mainUrl = activeHtmlViewerBlobUrl;
+      downloadHref = activeHtmlViewerBlobUrl;
+      fileName = writing.pdfFileName || writing.htmlFileName || `${slugify(writing.title)}.html`;
     }
 
-    const htmlBlob = new Blob([htmlContent], { type: 'text/html; charset=utf-8' });
-    activeHtmlViewerBlobUrl = URL.createObjectURL(htmlBlob);
-    iframe.src = activeHtmlViewerBlobUrl;
+    iframe.src = mainUrl;
 
-    const fileName = writing.pdfFileName || writing.htmlFileName || `${slugify(writing.title)}.html`;
     if (downloadBtn) {
-      downloadBtn.href = activeHtmlViewerBlobUrl;
+      downloadBtn.href = downloadHref;
       downloadBtn.setAttribute('download', fileName);
       downloadBtn.onclick = () => {
         if (typeof trackAnalyticsEvent === 'function' && !isAbandoned) {
@@ -5628,8 +6054,8 @@ async function openHtmlViewerModal(writing) {
 
     if (openTabBtn) {
       openTabBtn.onclick = () => {
-        if (activeHtmlViewerBlobUrl) {
-          window.open(activeHtmlViewerBlobUrl, '_blank');
+        if (mainUrl) {
+          window.open(mainUrl, '_blank');
         }
       };
     }
@@ -5639,7 +6065,7 @@ async function openHtmlViewerModal(writing) {
     console.error('Erreur ouverture visionneuse HTML:', err);
     if (token !== htmlViewerSessionToken) return;
     if (loader) loader.style.display = 'none';
-    const fallbackHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:90vh;margin:0;background:#111;color:#f3f4f6;text-align:center;padding:24px;}</style></head><body><div><h2>Impossible de charger la page HTML</h2><p>${escapeHtml(err.message || 'Erreur inconnue')}</p></div></body></html>`;
+    const fallbackHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:90vh;margin:0;background:#111;color:#f3f4f6;text-align:center;padding:24px;}</style></head><body><div><h2>Impossible de charger le site HTML</h2><p>${escapeHtml(err.message || 'Erreur inconnue')}</p></div></body></html>`;
     iframe.srcdoc = fallbackHtml;
   }
 }
@@ -5657,10 +6083,7 @@ function closeHtmlViewerModal() {
     iframe.src = 'about:blank';
   }
   if (modal) modal.classList.remove('active');
-  if (activeHtmlViewerBlobUrl) {
-    URL.revokeObjectURL(activeHtmlViewerBlobUrl);
-    activeHtmlViewerBlobUrl = null;
-  }
+  revokeHtmlViewerBlobUrls();
 }
 
 function initHtmlViewerModal() {
@@ -7064,6 +7487,7 @@ function initPublishForm() {
   const metricsGroupLabel = document.getElementById('pubMetricsGroupLabel');
 
   let selectedInteractiveData = null;
+  let selectedPackedSiteFile = null;
 
   if (!form) return;
 
@@ -7082,6 +7506,9 @@ function initPublishForm() {
   const pubPdfLabel = document.getElementById('pubPdfLabel');
   const pubPdfDropText = document.getElementById('pubPdfDropText');
   const pubPdfDropSubtext = document.getElementById('pubPdfDropSubtext');
+  const pubFolderUploadRow = document.getElementById('pubFolderUploadRow');
+  const pubFolderInput = document.getElementById('pubFolderInput');
+  const btnSelectPubFolder = document.getElementById('btnSelectPubFolder');
   const defaultSubmitBtnHtml = submitBtn ? submitBtn.innerHTML : '<span>Mettre dans la vitrine</span>';
 
   function updatePubWorkshopUi() {
@@ -7093,23 +7520,26 @@ function initPublishForm() {
     if (pubAbandonedNoteGroup) {
       pubAbandonedNoteGroup.style.display = isAbandoned ? 'block' : 'none';
     }
+    if (pubFolderUploadRow) {
+      pubFolderUploadRow.style.display = isOther ? 'flex' : 'none';
+    }
     if (pubPdfLabel) {
       pubPdfLabel.textContent = isOther
-        ? "Document de l'écrit (.pdf, .odt ou .html) *"
+        ? "Document ou site de l'écrit (.pdf, .odt, .html, .zip ou dossier entier) *"
         : (acceptsOdt
             ? "Document de travail (.odt LibreOffice ou .pdf) *"
             : "Document PDF de l'écrit *");
     }
     if (pubPdfDropText) {
       pubPdfDropText.textContent = isOther
-        ? "Cliquez ou glissez-déposez votre fichier .pdf, .odt ou .html ici"
+        ? "Cliquez ou glissez-déposez un fichier (.pdf, .odt, .html, .zip) ou un dossier entier ici"
         : (acceptsOdt
             ? "Cliquez ou glissez-déposez votre fichier .odt ou .pdf ici"
             : "Cliquez ou glissez-déposez le fichier PDF ici");
     }
     if (pubPdfDropSubtext) {
       pubPdfDropSubtext.textContent = isOther
-        ? "Catégorie Autre : accepte PDF, .odt (LibreOffice) et page web .html autonome"
+        ? "Catégorie Autre : accepte PDF, .odt, page .html seule, archive .zip ou dossier complet (HTML + images/CSS/sons)"
         : (isAbandoned
             ? "Format .odt (LibreOffice / OpenOffice) ou .pdf pour vos archives privées (Abandonnés)"
             : (isWorkshop
@@ -7149,7 +7579,7 @@ function initPublishForm() {
     if (pdfGroup) pdfGroup.style.display = isInteractive ? 'none' : 'block';
     if (interactiveGroup) interactiveGroup.style.display = isInteractive ? 'block' : 'none';
 
-    if (fileInput) fileInput.required = (!isInteractive && !isPoetry);
+    if (fileInput) fileInput.required = (!isInteractive && !isPoetry && !selectedPackedSiteFile);
 
     if (pageCountCol) pageCountCol.style.display = isInteractive ? 'none' : 'block';
     if (wordCountLabel) wordCountLabel.textContent = isInteractive ? 'Nombre de mots (total)' : 'Nombre de mots';
@@ -7259,6 +7689,8 @@ function initPublishForm() {
       if (interactiveFileInput) interactiveFileInput.value = '';
       if (interactiveStatusBox) interactiveStatusBox.classList.remove('active');
       selectedInteractiveData = null;
+      selectedPackedSiteFile = null;
+      if (pubFolderInput) pubFolderInput.value = '';
     });
   }
 
@@ -7312,7 +7744,72 @@ function initPublishForm() {
       });
     });
 
-    dropZone.addEventListener('drop', (e) => {
+    async function handlePubFolderItems(items, folderName) {
+      try {
+        showToast('Empaquetage du dossier du site en cours...', 'info');
+        const packed = await packDirectoryItemsToZip(items, folderName);
+        selectedPackedSiteFile = packed.zipFile;
+        if (fileInput) {
+          fileInput.value = '';
+          fileInput.required = false;
+        }
+        if (catEl && catEl.value !== 'autre') {
+          catEl.value = 'autre';
+          updatePubCategoryVisibility();
+        }
+        if (fileNameText) fileNameText.textContent = `📁 ${packed.folderLabel} (${packed.fileCount} fichiers → ${packed.zipFile.name})`;
+        if (fileSizeText) fileSizeText.textContent = `Taille de l'archive prête : ${formatFileSize(packed.zipFile.size)}`;
+        if (statusBox) statusBox.classList.add('active');
+
+        const hint = document.getElementById('pubMetricsStatusHint');
+        if (packed.mainHtmlText) {
+          const stats = await analyzeHtmlFile(packed.mainHtmlText);
+          if (stats) {
+            const pageInput = document.getElementById('pubPageCount');
+            const wordInput = document.getElementById('pubWordCount');
+            const timeInput = document.getElementById('pubReadingTime');
+            if (pageInput) pageInput.value = stats.pageCount;
+            if (wordInput) wordInput.value = stats.wordCount;
+            if (timeInput) timeInput.value = stats.readingTime;
+            if (hint) {
+              hint.textContent = `✓ Dossier empaqueté (${packed.fileCount} fichiers, page principale : ${packed.mainHtmlName}) — ${stats.wordCount.toLocaleString('fr-FR')} mots, ${stats.readingTime}.`;
+            }
+          }
+        }
+        showToast(`Dossier « ${packed.folderLabel} » prêt (${packed.fileCount} fichiers empaquetés) !`, '✨');
+      } catch (err) {
+        console.error('Erreur empaquetage dossier:', err);
+        showToast(`Erreur dossier : ${err.message}`, '⚠️');
+      }
+    }
+
+    if (btnSelectPubFolder && pubFolderInput) {
+      btnSelectPubFolder.addEventListener('click', () => pubFolderInput.click());
+      pubFolderInput.addEventListener('change', async () => {
+        if (!pubFolderInput.files || pubFolderInput.files.length === 0) return;
+        const filesArr = Array.from(pubFolderInput.files);
+        const items = filesArr.map(f => ({
+          relativePath: f.webkitRelativePath || f.name,
+          file: f
+        }));
+        const rootName = (filesArr[0].webkitRelativePath || '').split('/')[0] || 'site_html';
+        await handlePubFolderItems(items, rootName);
+        pubFolderInput.value = '';
+      });
+    }
+
+    dropZone.addEventListener('drop', async (e) => {
+      // Vérifier d'abord si l'utilisateur a glissé un dossier entier depuis le Finder
+      const dtItems = e.dataTransfer.items;
+      if (dtItems && dtItems.length > 0 && typeof dtItems[0].webkitGetAsEntry === 'function') {
+        const entry = dtItems[0].webkitGetAsEntry();
+        if (entry && entry.isDirectory) {
+          const dirItems = await readDroppedDirectoryEntry(entry, entry.name);
+          await handlePubFolderItems(dirItems, entry.name);
+          return;
+        }
+      }
+
       if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         const file = e.dataTransfer.files[0];
         const lower = (file.name || '').toLowerCase();
@@ -7320,19 +7817,22 @@ function initPublishForm() {
         const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
         const isOdt = file.type === 'application/vnd.oasis.opendocument.text' || lower.endsWith('.odt');
         const isHtml = file.type === 'text/html' || lower.endsWith('.html') || lower.endsWith('.htm');
-        if (isPdf || isOdt || (isOther && isHtml)) {
+        const isZip = file.type === 'application/zip' || lower.endsWith('.zip');
+        if (isPdf || isOdt || (isOther && (isHtml || isZip))) {
+          selectedPackedSiteFile = null;
           fileInput.files = e.dataTransfer.files;
           updateSelectedFileInfo(file);
-        } else if (isHtml && !isOther) {
-          showToast('Pour charger un fichier .html autonome, sélectionnez la catégorie « Autre » (ou « Fiction interactive » pour Twine).', '⚠️');
+        } else if ((isHtml || isZip) && !isOther) {
+          showToast('Pour charger un site HTML (.html, .zip ou dossier), sélectionnez la catégorie « Autre » (ou « Fiction interactive » pour Twine).', '⚠️');
         } else {
-          showToast(isOther ? 'Veuillez sélectionner un fichier .pdf, .odt ou .html.' : 'Veuillez sélectionner un fichier au format PDF ou .odt (LibreOffice).');
+          showToast(isOther ? 'Veuillez sélectionner un fichier .pdf, .odt, .html, .zip ou un dossier.' : 'Veuillez sélectionner un fichier au format PDF ou .odt (LibreOffice).');
         }
       }
     });
 
     fileInput.addEventListener('change', () => {
       if (fileInput.files && fileInput.files[0]) {
+        selectedPackedSiteFile = null;
         updateSelectedFileInfo(fileInput.files[0]);
       }
     });
@@ -7343,12 +7843,13 @@ function initPublishForm() {
     const isOther = catEl && catEl.value === 'autre';
     const isOdt = file.type === 'application/vnd.oasis.opendocument.text' || lower.endsWith('.odt');
     const isHtml = file.type === 'text/html' || lower.endsWith('.html') || lower.endsWith('.htm');
+    const isZip = file.type === 'application/zip' || lower.endsWith('.zip');
 
-    if (isHtml && !isOther && catEl && catEl.value !== 'fiction-interactive') {
-      // Si l'auteur dépose un .html directement, basculer commodément sur Autre
+    if ((isHtml || isZip) && !isOther && catEl && catEl.value !== 'fiction-interactive') {
+      // Si l'auteur dépose un .html ou .zip directement, basculer commodément sur Autre
       catEl.value = 'autre';
       updatePubCategoryVisibility();
-      showToast('Fichier .html détecté : catégorie « Autre » sélectionnée automatiquement.');
+      showToast(`Fichier ${isZip ? '.zip' : '.html'} détecté : catégorie « Autre » sélectionnée automatiquement.`);
     }
 
     if (fileNameText) fileNameText.textContent = file.name;
@@ -7385,17 +7886,19 @@ function initPublishForm() {
 
     const hint = document.getElementById('pubMetricsStatusHint');
     if (hint) {
-      hint.textContent = isHtml
-        ? '⏳ Analyse de la page HTML (mots, temps de lecture estimé)...'
-        : (isOdt
-            ? '⏳ Analyse du fichier .odt (mots, pages estimées, temps de lecture)...'
-            : '⏳ Analyse du PDF (pages, mots, temps de lecture)...');
+      hint.textContent = isZip
+        ? '⏳ Analyse de l\'archive site HTML (.zip)...'
+        : (isHtml
+            ? '⏳ Analyse de la page HTML (mots, temps de lecture estimé)...'
+            : (isOdt
+                ? '⏳ Analyse du fichier .odt (mots, pages estimées, temps de lecture)...'
+                : '⏳ Analyse du PDF (pages, mots, temps de lecture)...'));
     }
 
     try {
-      const stats = isHtml
-        ? await analyzeHtmlFile(file)
-        : (isOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file));
+      const stats = isZip
+        ? await analyzeHtmlSiteZipFile(file)
+        : (isHtml ? await analyzeHtmlFile(file) : (isOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file)));
       if (stats) {
         const pageInput = document.getElementById('pubPageCount');
         const wordInput = document.getElementById('pubWordCount');
@@ -7406,7 +7909,7 @@ function initPublishForm() {
         if (timeInput) timeInput.value = stats.readingTime;
 
         if (hint) {
-          hint.textContent = `✓ Calculé automatiquement : ${stats.pageCount} page(s)${(isOdt || isHtml) ? ' (est.)' : ''}, ${stats.wordCount.toLocaleString('fr-FR')} mots, ${stats.readingTime}. Vous pouvez modifier ces valeurs ci-dessus.`;
+          hint.textContent = `✓ Calculé automatiquement : ${stats.pageCount} page(s)${(isOdt || isHtml || isZip) ? ' (est.)' : ''}, ${stats.wordCount.toLocaleString('fr-FR')} mots, ${stats.readingTime}. Vous pouvez modifier ces valeurs ci-dessus.`;
         }
       }
     } catch (err) {
@@ -7416,7 +7919,12 @@ function initPublishForm() {
 
   if (clearFileBtn) {
     clearFileBtn.addEventListener('click', () => {
-      if (fileInput) fileInput.value = '';
+      selectedPackedSiteFile = null;
+      if (fileInput) {
+        fileInput.value = '';
+        fileInput.required = (catEl && catEl.value !== 'fiction-interactive' && catEl.value !== 'poesie');
+      }
+      if (pubFolderInput) pubFolderInput.value = '';
       if (statusBox) statusBox.classList.remove('active');
       const pageInput = document.getElementById('pubPageCount');
       const wordInput = document.getElementById('pubWordCount');
@@ -7456,12 +7964,13 @@ function initPublishForm() {
     const rawTags = tagsEl ? tagsEl.value : '';
     const customDate = displayDateEl ? displayDateEl.value.trim() : '';
     const displayDate = customDate || formatDisplayDate(Date.now());
-    const file = fileInput ? fileInput.files[0] : null;
+    const file = selectedPackedSiteFile || (fileInput ? fileInput.files[0] : null);
     const isAbandoned = Boolean(pubIsAbandonedInput && pubIsAbandonedInput.checked);
     const isWorkshop = !isAbandoned && Boolean(pubIsWorkshopInput && pubIsWorkshopInput.checked);
     const selectedLower = file && file.name ? file.name.toLowerCase() : '';
     const isSelectedFileOdt = Boolean(file && (file.type === 'application/vnd.oasis.opendocument.text' || selectedLower.endsWith('.odt')));
     const isSelectedFileHtml = Boolean(file && (file.type === 'text/html' || selectedLower.endsWith('.html') || selectedLower.endsWith('.htm')));
+    const isSelectedFileZip = Boolean(file && (file.type === 'application/zip' || selectedLower.endsWith('.zip')));
 
     if (isInteractive && !selectedInteractiveData) {
       showToast('Veuillez sélectionner le fichier de votre jeu (.html ou .zip).', '⚠️');
@@ -7469,12 +7978,12 @@ function initPublishForm() {
     }
 
     if (!isInteractive && !file) {
-      showToast(`Veuillez sélectionner un fichier ${isOther ? 'PDF, ODT ou HTML' : ((isWorkshop || isAbandoned) ? 'ODT ou PDF' : 'PDF')}.`);
+      showToast(`Veuillez sélectionner un fichier ${isOther ? 'PDF, ODT, HTML, ZIP ou un dossier' : ((isWorkshop || isAbandoned) ? 'ODT ou PDF' : 'PDF')}.`);
       return;
     }
 
-    if (!isInteractive && !isOther && isSelectedFileHtml) {
-      showToast("Les fichiers .html autonomes sont réservés à la catégorie « Autre ».", '⚠️');
+    if (!isInteractive && !isOther && (isSelectedFileHtml || isSelectedFileZip)) {
+      showToast("Les sites HTML (.html, .zip ou dossier) sont réservés à la catégorie « Autre ».", '⚠️');
       return;
     }
 
@@ -7511,12 +8020,14 @@ function initPublishForm() {
       }
     }
 
-    // Pour la prose PDF / ODT / HTML : si les champs sont vides, tenter l'analyse automatique avant sauvegarde
+    // Pour la prose PDF / ODT / HTML / ZIP : si les champs sont vides, tenter l'analyse automatique avant sauvegarde
     if (!isPoetry && !isInteractive && (!pageCount || !wordCount || !readingTime) && file) {
       try {
-        const stats = isSelectedFileHtml
-          ? await analyzeHtmlFile(standaloneHtmlContent || file)
-          : (isSelectedFileOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file));
+        const stats = isSelectedFileZip
+          ? await analyzeHtmlSiteZipFile(file)
+          : (isSelectedFileHtml
+              ? await analyzeHtmlFile(standaloneHtmlContent || file)
+              : (isSelectedFileOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file)));
         if (stats) {
           if (!pageCount) pageCount = stats.pageCount;
           if (!wordCount) wordCount = stats.wordCount;
@@ -7627,9 +8138,9 @@ function initPublishForm() {
       pdfFileSize: isInteractive ? (selectedInteractiveData.htmlFileSize || selectedInteractiveData.zipFileSize || '0 Ko') : formatFileSize(file.size),
       htmlContent: isInteractive ? (selectedInteractiveData.htmlContent || '') : standaloneHtmlContent,
       htmlFileName: isInteractive ? (selectedInteractiveData.htmlFileName || '') : (isSelectedFileHtml && file ? file.name : ''),
-      zipBlob: isInteractive ? (selectedInteractiveData.zipBlob || null) : null,
-      zipFileName: isInteractive ? (selectedInteractiveData.zipFileName || '') : '',
-      zipFileSize: isInteractive ? (selectedInteractiveData.zipFileSize || '') : '',
+      zipBlob: isInteractive ? (selectedInteractiveData.zipBlob || null) : (isSelectedFileZip ? file : null),
+      zipFileName: isInteractive ? (selectedInteractiveData.zipFileName || '') : (isSelectedFileZip && file ? file.name : ''),
+      zipFileSize: isInteractive ? (selectedInteractiveData.zipFileSize || '') : (isSelectedFileZip && file ? formatFileSize(file.size) : ''),
       tweeContent: (isInteractive && tweeData) ? tweeData.tweeContent : '',
       tweeFileName: (isInteractive && tweeData) ? tweeData.tweeFileName : '',
       tweeFileSize: (isInteractive && tweeData) ? tweeData.tweeFileSize : '',
@@ -7684,6 +8195,8 @@ function initPublishForm() {
       if (document.getElementById('pubAppWindowsFile')) document.getElementById('pubAppWindowsFile').value = '';
       if (document.getElementById('pubAppAndroidFile')) document.getElementById('pubAppAndroidFile').value = '';
       selectedInteractiveData = null;
+      selectedPackedSiteFile = null;
+      if (pubFolderInput) pubFolderInput.value = '';
       if (statusBox) statusBox.classList.remove('active');
       if (interactiveStatusBox) interactiveStatusBox.classList.remove('active');
       const hint = document.getElementById('pubMetricsStatusHint');
@@ -7826,7 +8339,7 @@ async function refreshAdminWritings() {
       const isFav = (typeof isWritingFavorite === 'function') ? isWritingFavorite(w.id) : false;
       const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(w) : false;
       const isWorkshop = !isAbandoned && ((typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(w) : false);
-      const isHtml = (typeof isHtmlDocument === 'function') ? isHtmlDocument(w) : false;
+      const isHtml = (typeof isWebDocument === 'function') ? isWebDocument(w) : false;
       const isOdt = !isHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(w) : false);
       const abandonedNote = isAbandoned ? getWritingAbandonedNote(w) : '';
       const favBadgeText = (isFav && typeof getWritingFavoriteBadgeText === 'function')
@@ -8099,9 +8612,10 @@ function initAdminExport() {
 
           for (let dIdx = 0; dIdx < exportItems.length; dIdx++) {
             const draft = exportItems[dIdx];
-            const isDraftHtml = (typeof isHtmlDocument === 'function') ? isHtmlDocument(w, draft) : false;
-            const isDraftOdt = !isDraftHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(w, draft) : false);
-            const fileExt = isDraftHtml ? 'html' : (isDraftOdt ? 'odt' : 'pdf');
+            const isDraftZipSite = (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument(w, draft) : false;
+            const isDraftHtml = !isDraftZipSite && ((typeof isHtmlDocument === 'function') ? isHtmlDocument(w, draft) : false);
+            const isDraftOdt = !isDraftZipSite && !isDraftHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(w, draft) : false);
+            const fileExt = isDraftZipSite ? 'zip' : (isDraftHtml ? 'html' : (isDraftOdt ? 'odt' : 'pdf'));
             const draftDateSafe = draft.date ? sanitizeZipName(draft.date, '') : '';
             const baseJetName = useSingleFileExport
               ? (draftDateSafe ? `${uniqueName} (${draftDateSafe})` : uniqueName)
@@ -8373,33 +8887,42 @@ window.openEditModal = async function(id) {
         : 'Modifiable à tout moment. Si un nouveau PDF ou .odt est chargé, ces valeurs sont recalculées automatiquement.';
     }
 
-    const isCurrentHtml = (typeof isHtmlDocument === 'function') ? isHtmlDocument(writing) : false;
-    const isCurrentOdt = !isCurrentHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(writing) : false);
+    const isCurrentZipSite = (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument(writing) : false;
+    const isCurrentHtml = !isCurrentZipSite && ((typeof isHtmlDocument === 'function') ? isHtmlDocument(writing) : false);
+    const isCurrentOdt = !isCurrentZipSite && !isCurrentHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(writing) : false);
     if (editCurrentPdfInfo) {
-      editCurrentPdfInfo.textContent = isCurrentHtml
-        ? `Page HTML actuelle : ${writing.pdfFileName || writing.htmlFileName || 'page.html'} (${writing.pdfFileSize || 'N/A'})`
-        : (isCurrentOdt
-            ? `Document actuel (.odt) : ${writing.pdfFileName || 'brouillon.odt'} (${writing.pdfFileSize || 'N/A'})`
-            : `PDF actuel : ${writing.pdfFileName || 'document.pdf'} (${writing.pdfFileSize || 'N/A'})`);
+      editCurrentPdfInfo.textContent = isCurrentZipSite
+        ? `Site HTML complet (.zip) actuel : ${writing.pdfFileName || writing.zipFileName || 'site.zip'} (${writing.pdfFileSize || 'N/A'})`
+        : (isCurrentHtml
+            ? `Page HTML actuelle : ${writing.pdfFileName || writing.htmlFileName || 'page.html'} (${writing.pdfFileSize || 'N/A'})`
+            : (isCurrentOdt
+                ? `Document actuel (.odt) : ${writing.pdfFileName || 'brouillon.odt'} (${writing.pdfFileSize || 'N/A'})`
+                : `PDF actuel : ${writing.pdfFileName || 'document.pdf'} (${writing.pdfFileSize || 'N/A'})`));
     }
 
     const editPdfDropText = document.getElementById('editPdfDropText');
     if (editPdfDropText) {
       editPdfDropText.textContent = (writing.category === 'autre')
-        ? 'Sélectionner un nouveau fichier (.pdf, .odt ou .html)'
+        ? 'Sélectionner un nouveau fichier (.pdf, .odt, .html, .zip) ou glisser un dossier'
         : "Sélectionner un nouveau PDF (ou .odt si dans l'Atelier / Abandonnés)";
     }
+
+    const editFolderRow = document.getElementById('editFolderUploadRow');
+    if (editFolderRow) editFolderRow.style.display = (writing.category === 'autre') ? 'flex' : 'none';
+    const editFolderInp = document.getElementById('editFolderInput');
+    if (editFolderInp) editFolderInp.value = '';
+    window.pendingEditPackedSiteFile = null;
 
     const editFileInput = document.getElementById('editPdfFile');
     const editStatusBox = document.getElementById('editFileStatusBox');
     if (editFileInput) editFileInput.value = '';
     if (editStatusBox) editStatusBox.classList.remove('active');
 
-    // Initialisation du gestionnaire de Jets pour les récits en prose publiés (masqué dans l'Atelier, Projets abandonnés & fichiers HTML/ODT)
+    // Initialisation du gestionnaire de Jets pour les récits en prose publiés (masqué dans l'Atelier, Projets abandonnés & fichiers HTML/ZIP/ODT)
     const draftModeBox = document.getElementById('editPdfDraftModeBox');
     const draftsManagerBox = document.getElementById('editDraftsManagerBox');
     if (draftModeBox) draftModeBox.style.display = 'none';
-    if (!isPoetry && !isInteractive && !isCurrentHtml && !isCurrentOdt && !effectiveWorkshopState && !effectiveAbandonedState && !currentlyInWorkshop && !currentlyAbandoned) {
+    if (!isPoetry && !isInteractive && !isCurrentZipSite && !isCurrentHtml && !isCurrentOdt && !effectiveWorkshopState && !effectiveAbandonedState && !currentlyInWorkshop && !currentlyAbandoned) {
       currentEditingDrafts = getWritingDrafts(writing).map(d => ({ ...d }));
       if (draftsManagerBox) draftsManagerBox.style.display = 'flex';
       renderEditDraftsManager();
@@ -8652,12 +9175,15 @@ function initEditForm() {
     const editPdfDropText = document.getElementById('editPdfDropText');
     if (editPdfDropText) {
       editPdfDropText.textContent = (editCategory && editCategory.value === 'autre')
-        ? 'Sélectionner un nouveau fichier (.pdf, .odt ou .html)'
+        ? 'Sélectionner un nouveau fichier (.pdf, .odt, .html, .zip) ou glisser un dossier'
         : "Sélectionner un nouveau PDF (ou .odt si dans l'Atelier / Abandonnés)";
     }
 
+    const editFolderRow = document.getElementById('editFolderUploadRow');
+    if (editFolderRow) editFolderRow.style.display = (editCategory && editCategory.value === 'autre') ? 'flex' : 'none';
+
     const editDraftsBox = document.getElementById('editDraftsManagerBox');
-    const wasNonPublic = currentEditingWriting && (isWritingInWorkshop(currentEditingWriting) || isWritingAbandoned(currentEditingWriting) || isHtmlDocument(currentEditingWriting) || isOdtDocument(currentEditingWriting));
+    const wasNonPublic = currentEditingWriting && (isWritingInWorkshop(currentEditingWriting) || isWritingAbandoned(currentEditingWriting) || isWebDocument(currentEditingWriting) || isOdtDocument(currentEditingWriting));
     if (editDraftsBox) editDraftsBox.style.display = (!isPoetry && !isInteractive && !isWorkshopChecked && !isAbandonedChecked && !wasNonPublic) ? 'flex' : 'none';
 
     if (isPoetry && editPoetryText && !editPoetryText.value.trim()) {
@@ -8773,7 +9299,63 @@ function initEditForm() {
       });
     });
 
-    editDropZone.addEventListener('drop', (e) => {
+    async function handleEditFolderItems(items, folderName) {
+      try {
+        showToast('Empaquetage du nouveau dossier du site en cours...', 'info');
+        const packed = await packDirectoryItemsToZip(items, folderName);
+        window.pendingEditPackedSiteFile = packed.zipFile;
+        if (editFileInput) editFileInput.value = '';
+        if (editFileName) editFileName.textContent = `📁 ${packed.folderLabel} (${packed.fileCount} fichiers → ${packed.zipFile.name})`;
+        if (editFileSize) editFileSize.textContent = `Taille de l'archive : ${formatFileSize(packed.zipFile.size)}`;
+        if (editStatusBox) editStatusBox.classList.add('active');
+        const draftModeBox = document.getElementById('editPdfDraftModeBox');
+        if (draftModeBox) draftModeBox.style.display = 'none';
+        if (packed.mainHtmlText) {
+          const stats = await analyzeHtmlFile(packed.mainHtmlText);
+          if (stats) {
+            const editPageCount = document.getElementById('editPageCount');
+            const editWordCount = document.getElementById('editWordCount');
+            const editReadingTime = document.getElementById('editReadingTime');
+            if (editPageCount) editPageCount.value = stats.pageCount;
+            if (editWordCount) editWordCount.value = stats.wordCount;
+            if (editReadingTime) editReadingTime.value = stats.readingTime;
+          }
+        }
+        showToast(`Nouveau dossier « ${packed.folderLabel} » prêt (${packed.fileCount} fichiers) !`, '✨');
+      } catch (err) {
+        console.error('Erreur empaquetage dossier edit:', err);
+        showToast(`Erreur dossier : ${err.message}`, '⚠️');
+      }
+    }
+
+    const btnSelectEditFolder = document.getElementById('btnSelectEditFolder');
+    const editFolderInput = document.getElementById('editFolderInput');
+    if (btnSelectEditFolder && editFolderInput) {
+      btnSelectEditFolder.addEventListener('click', () => editFolderInput.click());
+      editFolderInput.addEventListener('change', async () => {
+        if (!editFolderInput.files || editFolderInput.files.length === 0) return;
+        const filesArr = Array.from(editFolderInput.files);
+        const items = filesArr.map(f => ({
+          relativePath: f.webkitRelativePath || f.name,
+          file: f
+        }));
+        const rootName = (filesArr[0].webkitRelativePath || '').split('/')[0] || 'site_html';
+        await handleEditFolderItems(items, rootName);
+        editFolderInput.value = '';
+      });
+    }
+
+    editDropZone.addEventListener('drop', async (e) => {
+      const dtItems = e.dataTransfer.items;
+      if (dtItems && dtItems.length > 0 && typeof dtItems[0].webkitGetAsEntry === 'function') {
+        const entry = dtItems[0].webkitGetAsEntry();
+        if (entry && entry.isDirectory) {
+          const dirItems = await readDroppedDirectoryEntry(entry, entry.name);
+          await handleEditFolderItems(dirItems, entry.name);
+          return;
+        }
+      }
+
       if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         const file = e.dataTransfer.files[0];
         const lower = (file.name || '').toLowerCase();
@@ -8781,19 +9363,22 @@ function initEditForm() {
         const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
         const isOdt = file.type === 'application/vnd.oasis.opendocument.text' || lower.endsWith('.odt');
         const isHtml = file.type === 'text/html' || lower.endsWith('.html') || lower.endsWith('.htm');
-        if (isPdf || isOdt || (isOtherCat && isHtml)) {
+        const isZip = file.type === 'application/zip' || lower.endsWith('.zip');
+        if (isPdf || isOdt || (isOtherCat && (isHtml || isZip))) {
+          window.pendingEditPackedSiteFile = null;
           editFileInput.files = e.dataTransfer.files;
           handleEditFileSelected(file);
-        } else if (isHtml && !isOtherCat) {
-          showToast('Pour charger un fichier .html autonome, sélectionnez la catégorie « Autre ».', '⚠️');
+        } else if ((isHtml || isZip) && !isOtherCat) {
+          showToast('Pour charger un site HTML (.html, .zip ou dossier), sélectionnez la catégorie « Autre ».', '⚠️');
         } else {
-          showToast(isOtherCat ? 'Veuillez sélectionner un fichier .pdf, .odt ou .html.' : 'Veuillez sélectionner un fichier au format PDF ou .odt (LibreOffice).');
+          showToast(isOtherCat ? 'Veuillez sélectionner un fichier .pdf, .odt, .html, .zip ou un dossier.' : 'Veuillez sélectionner un fichier au format PDF ou .odt (LibreOffice).');
         }
       }
     });
 
     editFileInput.addEventListener('change', () => {
       if (editFileInput.files && editFileInput.files[0]) {
+        window.pendingEditPackedSiteFile = null;
         handleEditFileSelected(editFileInput.files[0]);
       }
     });
@@ -8803,6 +9388,7 @@ function initEditForm() {
     const lower = (file.name || '').toLowerCase();
     const isOdt = file.type === 'application/vnd.oasis.opendocument.text' || lower.endsWith('.odt');
     const isHtml = file.type === 'text/html' || lower.endsWith('.html') || lower.endsWith('.htm');
+    const isZip = file.type === 'application/zip' || lower.endsWith('.zip');
 
     if (editFileName) editFileName.textContent = file.name;
     if (editFileSize) editFileSize.textContent = `Taille : ${formatFileSize(file.size)}`;
@@ -8820,7 +9406,7 @@ function initEditForm() {
     const newDraftDate = document.getElementById('editNewDraftDate');
     const newDraftNote = document.getElementById('editNewDraftNote');
 
-    if (!isPoetryCat && !isInteractiveCat && !wantsWorkshop && !wantsAbandoned && !wasNonPublic && !isOdt && !isHtml && draftModeBox) {
+    if (!isPoetryCat && !isInteractiveCat && !wantsWorkshop && !wantsAbandoned && !wasNonPublic && !isOdt && !isHtml && !isZip && draftModeBox) {
       draftModeBox.style.display = 'flex';
       if (radioNew) radioNew.checked = true;
       if (newDraftFields) newDraftFields.style.display = 'block';
@@ -8855,17 +9441,19 @@ function initEditForm() {
 
     const editHint = document.getElementById('editMetricsStatusHint');
     if (editHint) {
-      editHint.textContent = isHtml
-        ? '⏳ Analyse de la nouvelle page HTML en cours...'
-        : (isOdt
-            ? '⏳ Analyse du nouveau fichier .odt en cours...'
-            : '⏳ Analyse du nouveau PDF en cours...');
+      editHint.textContent = isZip
+        ? '⏳ Analyse de la nouvelle archive site HTML (.zip)...'
+        : (isHtml
+            ? '⏳ Analyse de la nouvelle page HTML en cours...'
+            : (isOdt
+                ? '⏳ Analyse du nouveau fichier .odt en cours...'
+                : '⏳ Analyse du nouveau PDF en cours...'));
     }
 
     try {
-      const stats = isHtml
-        ? await analyzeHtmlFile(file)
-        : (isOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file));
+      const stats = isZip
+        ? await analyzeHtmlSiteZipFile(file)
+        : (isHtml ? await analyzeHtmlFile(file) : (isOdt ? await analyzeOdtFile(file) : await analyzePdfFile(file)));
       if (stats) {
         const editPageCount = document.getElementById('editPageCount');
         const editWordCount = document.getElementById('editWordCount');
@@ -8876,7 +9464,7 @@ function initEditForm() {
         if (editReadingTime) editReadingTime.value = stats.readingTime;
 
         if (editHint) {
-          editHint.textContent = `✓ Recalculé automatiquement : ${stats.pageCount} page(s)${(isOdt || isHtml) ? ' (est.)' : ''}, ${stats.wordCount.toLocaleString('fr-FR')} mots, ${stats.readingTime}.`;
+          editHint.textContent = `✓ Recalculé automatiquement : ${stats.pageCount} page(s)${(isOdt || isHtml || isZip) ? ' (est.)' : ''}, ${stats.wordCount.toLocaleString('fr-FR')} mots, ${stats.readingTime}.`;
         }
       }
     } catch (err) {
@@ -8895,6 +9483,7 @@ function initEditForm() {
 
   if (btnCancelEditPdf) {
     btnCancelEditPdf.addEventListener('click', () => {
+      window.pendingEditPackedSiteFile = null;
       editFileInput.value = '';
       if (editStatusBox) editStatusBox.classList.remove('active');
       const draftModeBox = document.getElementById('editPdfDraftModeBox');
@@ -8959,17 +9548,21 @@ function initEditForm() {
     const wantsNonPublic = wantsWorkshop || wantsAbandoned;
     const wasNonPublic = wasInWorkshop || wasAbandoned;
 
-    const pendingNewUpload = (!isInteractive && editFileInput.files && editFileInput.files[0]) ? editFileInput.files[0] : null;
+    const pendingNewUpload = !isInteractive
+      ? (window.pendingEditPackedSiteFile || (editFileInput.files && editFileInput.files[0] ? editFileInput.files[0] : null))
+      : null;
     const pendingLower = pendingNewUpload && pendingNewUpload.name ? pendingNewUpload.name.toLowerCase() : '';
     const pendingUploadIsOdt = Boolean(pendingNewUpload && (pendingNewUpload.type === 'application/vnd.oasis.opendocument.text' || pendingLower.endsWith('.odt')));
     const pendingUploadIsHtml = Boolean(pendingNewUpload && (pendingNewUpload.type === 'text/html' || pendingLower.endsWith('.html') || pendingLower.endsWith('.htm')));
+    const pendingUploadIsZip = Boolean(pendingNewUpload && (pendingNewUpload.type === 'application/zip' || pendingLower.endsWith('.zip')));
     const currentFileIsOdt = (typeof isOdtDocument === 'function') ? isOdtDocument(currentEditingWriting) : false;
     const currentFileIsHtml = (typeof isHtmlDocument === 'function') ? isHtmlDocument(currentEditingWriting) : false;
+    const currentFileIsZip = (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument(currentEditingWriting) : false;
     const resultingIsOdt = pendingNewUpload ? pendingUploadIsOdt : currentFileIsOdt;
-    const resultingIsHtml = pendingNewUpload ? pendingUploadIsHtml : currentFileIsHtml;
+    const resultingIsHtml = pendingNewUpload ? (pendingUploadIsHtml || pendingUploadIsZip) : (currentFileIsHtml || currentFileIsZip);
 
     if (!isInteractive && !isOther && resultingIsHtml) {
-      showToast('Les pages HTML autonomes doivent être placées dans la catégorie « Autre ».', '⚠️');
+      showToast('Les pages et sites HTML (.html, .zip ou dossier) doivent être placés dans la catégorie « Autre ».', '⚠️');
       return;
     }
 
@@ -9017,18 +9610,26 @@ function initEditForm() {
       }
       currentEditingWriting.pdfFileName = newInteractiveData.htmlFileName || newInteractiveData.zipFileName || 'interactive.html';
       currentEditingWriting.pdfFileSize = newInteractiveData.htmlFileSize || newInteractiveData.zipFileSize || '0 Ko';
-    } else if (!isInteractive && editFileInput.files && editFileInput.files[0]) {
-      newFile = editFileInput.files[0];
+    } else if (!isInteractive && pendingNewUpload) {
+      newFile = pendingNewUpload;
       currentEditingWriting.pdfFileName = newFile.name;
       currentEditingWriting.pdfFileSize = formatFileSize(newFile.size);
       if (pendingUploadIsHtml) {
         try {
           currentEditingWriting.htmlContent = await newFile.text();
           currentEditingWriting.htmlFileName = newFile.name;
+          currentEditingWriting.zipBlob = null;
+          currentEditingWriting.zipFileName = '';
         } catch (err) {
           console.warn('Erreur lecture nouveau HTML edit:', err);
         }
+      } else if (pendingUploadIsZip) {
+        currentEditingWriting.zipBlob = newFile;
+        currentEditingWriting.zipFileName = newFile.name;
+        currentEditingWriting.zipFileSize = formatFileSize(newFile.size);
+        currentEditingWriting.htmlContent = '';
       }
+      window.pendingEditPackedSiteFile = null;
     }
 
     // Traitement du remplacement TWEE dans Edit

@@ -126,6 +126,31 @@ def sync_seed():
                 except Exception as e_h:
                     print(f"  ℹ️  HTML hors-ligne non récupéré pour '{writing_dict['title']}' ({e_h}).")
 
+            # Pour les sites HTML complets en archive .zip (catégorie Autre), les télécharger dans offline_sites/
+            # afin qu'ils soient embarqués dans l'application locale macOS
+            is_standalone_zip_site = (
+                item.get("category") != "fiction-interactive"
+                and (
+                    pdf_name_str.lower().endswith(".zip")
+                    or pdf_url_str.lower().split("?")[0].endswith(".zip")
+                )
+            )
+            if is_standalone_zip_site and pdf_url_str:
+                try:
+                    offline_sites_dir = os.path.join(script_dir, "offline_sites")
+                    os.makedirs(offline_sites_dir, exist_ok=True)
+                    req_zip = urllib.request.Request(pdf_url_str)
+                    with urllib.request.urlopen(req_zip, timeout=20) as resp_z:
+                        zip_bytes = resp_z.read()
+                        if len(zip_bytes) <= 50 * 1024 * 1024:
+                            local_zip_rel = f"offline_sites/{item_id}.zip"
+                            with open(os.path.join(script_dir, local_zip_rel), "wb") as f_z:
+                                f_z.write(zip_bytes)
+                            writing_dict["localZipPath"] = local_zip_rel
+                            writing_dict["zipFileName"] = pdf_name_str or f"{item_id}.zip"
+                except Exception as e_z:
+                    print(f"  ℹ️  Site ZIP hors-ligne non récupéré pour '{writing_dict['title']}' ({e_z}).")
+
             formatted.append(writing_dict)
             
         with open(output_path, "w", encoding="utf-8") as f:

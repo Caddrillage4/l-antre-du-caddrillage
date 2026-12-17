@@ -92,6 +92,12 @@ if [ -d "libs" ]; then
     cp -R libs "$APP_DIR/Contents/Resources/"
 fi
 
+# Copie des sites HTML complets hors-ligne (catégorie Autre) s'ils existent
+if [ -d "offline_sites" ]; then
+    echo "  -> Intégration des sites HTML hors-ligne (offline_sites/)..."
+    cp -R offline_sites "$APP_DIR/Contents/Resources/"
+fi
+
 # Copie des images (thèmes, fonds, icônes)
 cp *.jpg *.jpeg *.png *.webp *.svg *.gif *.ico "$APP_DIR/Contents/Resources/" 2>/dev/null || true
 
