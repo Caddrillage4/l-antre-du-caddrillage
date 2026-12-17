@@ -43,12 +43,13 @@ function getSupabaseClient() {
   return supabaseClient;
 }
 
-// Configuration IndexedDB (sauvegarde et cache local)
+// Configuration IndexedDB (sauvegarde et cache local complet — écrits, commentaires et fichiers)
 const DB_CONFIG = {
   name: 'AntreDuCaddrillageDB',
-  version: 2,
+  version: 3,
   storeName: 'writings',
-  commentsStore: 'comments'
+  commentsStore: 'comments',
+  filesStore: 'files'
 };
 
 let db = null;
@@ -110,6 +111,9 @@ function initDatabase() {
         }
         if (!database.objectStoreNames.contains(DB_CONFIG.commentsStore)) {
           database.createObjectStore(DB_CONFIG.commentsStore, { keyPath: 'id' });
+        }
+        if (!database.objectStoreNames.contains(DB_CONFIG.filesStore)) {
+          database.createObjectStore(DB_CONFIG.filesStore, { keyPath: 'key' });
         }
       };
 
@@ -676,7 +680,13 @@ async function dbSaveWriting(writing, newPdfFile = null) {
     showToast("Écrit sauvegardé localement (hors ligne). Il sera synchronisé dès le retour d'internet.", "info");
   }
 
-  // Toujours enregistrer dans IndexedDB locale
+  // Toujours enregistrer dans IndexedDB locale (métadonnées + fichier binaire dans le store files)
+  if (newPdfFile instanceof Blob) {
+    if (writing.pdfUrl) {
+      dbSaveCachedFile(writing.pdfUrl, newPdfFile, { writingId: String(writing.id), name: writing.pdfFileName || '' });
+    }
+    dbSaveCachedFile(`id:${writing.id}`, newPdfFile, { writingId: String(writing.id), name: writing.pdfFileName || '' });
+  }
   if (db && db.objectStoreNames.contains(DB_CONFIG.storeName)) {
     try {
       const localData = { ...writing };
@@ -690,6 +700,267 @@ async function dbSaveWriting(writing, newPdfFile = null) {
   }
 
   return true;
+}
+
+// =========================================================
+// CACHE LOCAL UNIVERSEL DES FICHIERS (.PDF, .ODT, .HTML, .ZIP)
+// Garantit un accès 100 % hors-ligne pour les anciens et futurs écrits
+// =========================================================
+let cachedSeedWritingsMap = null;
+let isOfflineFilesSyncRunning = false;
+
+function dbSaveCachedFile(key, blob, meta = {}) {
+  if (!db || !key || !(blob instanceof Blob)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    try {
+      if (!db.objectStoreNames.contains(DB_CONFIG.filesStore)) return resolve(false);
+      const tx = db.transaction([DB_CONFIG.filesStore], 'readwrite');
+      tx.objectStore(DB_CONFIG.filesStore).put({
+        key: String(key),
+        blob,
+        name: meta.name || '',
+        writingId: meta.writingId || '',
+        updatedAt: Date.now()
+      });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function dbGetCachedFile(key) {
+  if (!db || !key) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      if (!db.objectStoreNames.contains(DB_CONFIG.filesStore)) return resolve(null);
+      const tx = db.transaction([DB_CONFIG.filesStore], 'readonly');
+      const req = tx.objectStore(DB_CONFIG.filesStore).get(String(key));
+      req.onsuccess = () => {
+        const res = req.result;
+        resolve(res && res.blob instanceof Blob ? res.blob : null);
+      };
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function dbGetAllCachedFileKeys() {
+  if (!db) return Promise.resolve(new Set());
+  return new Promise((resolve) => {
+    try {
+      if (!db.objectStoreNames.contains(DB_CONFIG.filesStore)) return resolve(new Set());
+      const tx = db.transaction([DB_CONFIG.filesStore], 'readonly');
+      const req = tx.objectStore(DB_CONFIG.filesStore).getAllKeys();
+      req.onsuccess = () => resolve(new Set((req.result || []).map(String)));
+      req.onerror = () => resolve(new Set());
+    } catch (e) {
+      resolve(new Set());
+    }
+  });
+}
+
+async function getSeedWritingsMap() {
+  if (cachedSeedWritingsMap) return cachedSeedWritingsMap;
+  const map = new Map();
+  try {
+    const res = await fetch('seed_writings.json');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        data.forEach(item => {
+          if (item && item.id) map.set(String(item.id), item);
+        });
+      }
+    }
+  } catch (e) {}
+  cachedSeedWritingsMap = map;
+  return map;
+}
+
+/**
+ * Résout n'importe quel document (.pdf, .odt, .html, .zip) en Blob local :
+ * 1. Mémoire / Blob déjà présent sur l'objet
+ * 2. Cache IndexedDB (store 'files') — instantané & 100 % hors-ligne
+ * 3. Fichier embarqué dans l'app locale (offline_docs/ via localFilePath ou seed_writings.json)
+ * 4. Téléchargement depuis Supabase (si en ligne) + mise en cache immédiate dans IndexedDB
+ */
+async function resolveDocumentBlob(writing, draft = null) {
+  if (!writing) return null;
+
+  const remoteUrl = (draft && draft.pdfUrl) || writing.pdfUrl || '';
+  const memBlob = (draft && draft.pdfBlob instanceof Blob)
+    ? draft.pdfBlob
+    : ((!draft && writing.zipBlob instanceof Blob) ? writing.zipBlob : ((!draft && writing.pdfBlob instanceof Blob) ? writing.pdfBlob : null));
+
+  if (memBlob) {
+    if (remoteUrl) dbSaveCachedFile(remoteUrl, memBlob, { writingId: String(writing.id) });
+    return memBlob;
+  }
+
+  // 2. Cache IndexedDB local (clé URL exacte, puis clé id si pas de jet spécifique)
+  if (remoteUrl) {
+    const cachedByUrl = await dbGetCachedFile(remoteUrl);
+    if (cachedByUrl) return cachedByUrl;
+  }
+  if (!draft && writing.id) {
+    const cachedById = await dbGetCachedFile(`id:${writing.id}`);
+    if (cachedById) return cachedById;
+  }
+
+  // Déterminer le chemin local embarqué éventuel (dans l'app macOS locale)
+  let localPath = (draft && draft.localFilePath) || (!draft && (writing.localFilePath || writing.localZipPath)) || '';
+  if (!localPath && writing.id) {
+    const seedMap = await getSeedWritingsMap();
+    const seedItem = seedMap.get(String(writing.id));
+    if (seedItem) {
+      if (draft && Array.isArray(seedItem.drafts)) {
+        const matchedDraft = seedItem.drafts.find(sd =>
+          (draft.id && sd.id === draft.id) || (draft.pdfUrl && sd.pdfUrl === draft.pdfUrl)
+        );
+        if (matchedDraft && matchedDraft.localFilePath) localPath = matchedDraft.localFilePath;
+      }
+      if (!localPath && (!draft || !draft.pdfUrl || draft.pdfUrl === seedItem.pdfUrl)) {
+        localPath = seedItem.localFilePath || seedItem.localZipPath || '';
+      }
+    }
+  }
+
+  // Helper pour charger un chemin local embarqué (offline_docs/...)
+  const tryFetchLocalBundled = async () => {
+    if (!localPath) return null;
+    try {
+      const resp = await fetch(localPath);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 0) {
+          if (remoteUrl) dbSaveCachedFile(remoteUrl, blob, { writingId: String(writing.id) });
+          if (!draft && writing.id) dbSaveCachedFile(`id:${writing.id}`, blob, { writingId: String(writing.id) });
+          return blob;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  // Si hors-ligne (ou si le fichier local embarqué existe), essayer d'abord le fichier embarqué dans l'app
+  if (!navigator.onLine) {
+    const localBlob = await tryFetchLocalBundled();
+    if (localBlob) return localBlob;
+  }
+
+  // 3. En ligne : téléchargement depuis Supabase + mise en cache immédiate dans IndexedDB
+  if (navigator.onLine && remoteUrl) {
+    try {
+      const resp = await fetch(remoteUrl);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 0) {
+          await dbSaveCachedFile(remoteUrl, blob, { writingId: String(writing.id) });
+          if (!draft && writing.id) {
+            await dbSaveCachedFile(`id:${writing.id}`, blob, { writingId: String(writing.id) });
+          }
+          return blob;
+        }
+      }
+    } catch (e) {
+      console.warn('Échec récupération distante, bascule sur fichier local embarqué :', e);
+    }
+  }
+
+  // 4. Fallback ultime : fichier local embarqué dans l'app macOS
+  return await tryFetchLocalBundled();
+}
+
+/**
+ * Synchronisation automatique silencieuse en arrière-plan :
+ * Dès qu'une connexion est disponible, télécharge et met en cache IndexedDB
+ * tous les nouveaux écrits (.pdf, .odt, .html, .zip et leurs jets) pas encore stockés localement.
+ */
+async function syncAllDocumentsToLocalCache(writingsList = null) {
+  if (isOfflineFilesSyncRunning || !navigator.onLine || !db) return;
+  if (!db.objectStoreNames.contains(DB_CONFIG.filesStore)) return;
+  isOfflineFilesSyncRunning = true;
+
+  try {
+    const writings = Array.isArray(writingsList) ? writingsList : await dbGetAllWritings();
+    if (!writings || writings.length === 0) return;
+
+    const cachedKeys = await dbGetAllCachedFileKeys();
+    const seedMap = await getSeedWritingsMap();
+    const tasks = [];
+    const seenUrls = new Set();
+
+    const enqueue = (url, writingId, localPath, isMain) => {
+      if (!url || seenUrls.has(url) || cachedKeys.has(url)) return;
+      seenUrls.add(url);
+      tasks.push({ url, writingId: String(writingId), localPath: localPath || '', isMain: Boolean(isMain) });
+    };
+
+    for (const w of writings) {
+      const seedItem = seedMap.get(String(w.id));
+      if (w.pdfUrl) {
+        enqueue(w.pdfUrl, w.id, w.localFilePath || (seedItem && seedItem.localFilePath) || '', true);
+      }
+      const drafts = (typeof getWritingDrafts === 'function' && isProseDraftEligible(w)) ? getWritingDrafts(w) : [];
+      for (const d of drafts) {
+        if (d && d.pdfUrl) {
+          let dLocal = d.localFilePath || '';
+          if (!dLocal && seedItem && Array.isArray(seedItem.drafts)) {
+            const sd = seedItem.drafts.find(x => x.pdfUrl === d.pdfUrl || x.id === d.id);
+            if (sd && sd.localFilePath) dLocal = sd.localFilePath;
+          }
+          enqueue(d.pdfUrl, w.id, dLocal, false);
+        }
+      }
+    }
+
+    if (tasks.length === 0) return;
+
+    // Téléchargement discret (2 fichiers en parallèle max pour ne jamais ralentir l'interface)
+    let cursor = 0;
+    let cachedCount = 0;
+    const worker = async () => {
+      while (cursor < tasks.length && navigator.onLine) {
+        const task = tasks[cursor++];
+        try {
+          // Privilégier le fichier local embarqué s'il existe déjà dans l'app (zéro bande passante)
+          let blob = null;
+          if (task.localPath) {
+            try {
+              const localResp = await fetch(task.localPath);
+              if (localResp.ok) blob = await localResp.blob();
+            } catch (e) {}
+          }
+          if (!blob || blob.size === 0) {
+            const resp = await fetch(task.url);
+            if (resp.ok) blob = await resp.blob();
+          }
+          if (blob && blob.size > 0) {
+            await dbSaveCachedFile(task.url, blob, { writingId: task.writingId });
+            if (task.isMain) {
+              await dbSaveCachedFile(`id:${task.writingId}`, blob, { writingId: task.writingId });
+            }
+            cachedCount++;
+          }
+        } catch (e) {
+          // On réessaiera automatiquement au prochain passage en ligne
+        }
+      }
+    };
+
+    await Promise.all([worker(), worker()]);
+    if (cachedCount > 0) {
+      console.info(`[Cache hors-ligne] ${cachedCount} document(s) mis en cache localement pour consultation hors-ligne.`);
+    }
+  } catch (err) {
+    console.debug('syncAllDocumentsToLocalCache notice:', err);
+  } finally {
+    isOfflineFilesSyncRunning = false;
+  }
 }
 
 // Mise en cache locale dans IndexedDB du contenu HTML d'un écrit (pour affichage rapide & hors-ligne)
@@ -5163,8 +5434,15 @@ async function loadOdtWithJsZip(writing, odtSrc, token) {
 
   try {
     let buffer = null;
-    if (writing.pdfBlob instanceof Blob) {
-      buffer = await writing.pdfBlob.arrayBuffer();
+    const resolvedBlob = await resolveDocumentBlob(writing, pdfReaderState.draft);
+    if (resolvedBlob instanceof Blob) {
+      buffer = await resolvedBlob.arrayBuffer();
+      const dlBtn = document.getElementById('readerDownloadBtn');
+      if (dlBtn && (!odtSrc || !navigator.onLine)) {
+        if (activePdfBlobUrl) { try { URL.revokeObjectURL(activePdfBlobUrl); } catch (e) {} }
+        activePdfBlobUrl = URL.createObjectURL(resolvedBlob);
+        dlBtn.href = activePdfBlobUrl;
+      }
     } else if (odtSrc) {
       const resp = await fetch(odtSrc);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -5334,12 +5612,30 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
 
     let loadingTask;
-    const activeBlob = (pdfReaderState.draft && pdfReaderState.draft.pdfBlob) || (!pdfSrc && writing.pdfBlob ? writing.pdfBlob : null);
-    if (activeBlob) {
-      const buf = await activeBlob.arrayBuffer();
-      loadingTask = window.pdfjsLib.getDocument({ data: buf });
-    } else {
+    const resolvedBlob = await resolveDocumentBlob(writing, pdfReaderState.draft);
+    if (resolvedBlob instanceof Blob) {
+      if (token !== pdfReaderState.sessionToken) return;
+      // Mettre à jour le lien de téléchargement / nouvel onglet avec un Blob local (indispensable hors-ligne)
+      if (!activePdfBlobUrl) {
+        activePdfBlobUrl = URL.createObjectURL(resolvedBlob);
+      }
+      const downloadBtn = document.getElementById('readerDownloadBtn');
+      const openTabBtn = document.getElementById('readerOpenTabBtn');
+      const mobileOpenBtn = document.getElementById('readerMobileOpenBtn');
+      if (downloadBtn && (!navigator.onLine || !pdfSrc)) {
+        downloadBtn.href = activePdfBlobUrl;
+      }
+      if (!navigator.onLine || !pdfSrc) {
+        const openLocalBlob = () => window.open(activePdfBlobUrl, '_blank');
+        if (openTabBtn) openTabBtn.onclick = openLocalBlob;
+        if (mobileOpenBtn) mobileOpenBtn.onclick = openLocalBlob;
+      }
+      const buf = await resolvedBlob.arrayBuffer();
+      loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(buf) });
+    } else if (pdfSrc) {
       loadingTask = window.pdfjsLib.getDocument({ url: pdfSrc, withCredentials: false });
+    } else {
+      throw new Error('Document PDF introuvable hors-ligne.');
     }
 
     const pdfDoc = await loadingTask.promise;
@@ -5404,7 +5700,7 @@ async function loadPdfWithPdfJs(writing, pdfSrc, token) {
     if (viewportEl) viewportEl.style.display = 'none';
     if (iframe) {
       iframe.style.display = 'block';
-      iframe.src = pdfSrc;
+      iframe.src = activePdfBlobUrl || pdfSrc;
     }
   }
 }
@@ -5613,24 +5909,26 @@ function closePdfReader() {
   }
 }
 
-function downloadPdfFile(writing, targetDraft = null) {
+async function downloadPdfFile(writing, targetDraft = null) {
   const isWorkshop = (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop(writing) : false;
   const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
   const activeDraft = targetDraft || (!isWorkshop && !isAbandoned && isProseDraftEligible(writing) ? getLatestWritingDraft(writing) : null);
   const isHtmlZip = (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument(writing, activeDraft) : false;
   const isHtml = !isHtmlZip && ((typeof isHtmlDocument === 'function') ? isHtmlDocument(writing, activeDraft) : false);
   const isOdt = !isHtmlZip && !isHtml && ((typeof isOdtDocument === 'function') ? isOdtDocument(writing, activeDraft) : false);
-  let downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl || (isHtmlZip ? writing.localZipPath : '');
+  let downloadUrl = (navigator.onLine ? ((activeDraft && activeDraft.pdfUrl) || writing.pdfUrl) : '') || (isHtmlZip ? writing.localZipPath : '');
   let shouldRevoke = false;
 
   if (!downloadUrl) {
-    const blob = (activeDraft && activeDraft.pdfBlob) || (isHtmlZip ? (writing.zipBlob || writing.pdfBlob) : writing.pdfBlob);
-    if (blob) {
-      downloadUrl = URL.createObjectURL(blob);
+    const resolvedBlob = await resolveDocumentBlob(writing, activeDraft);
+    if (resolvedBlob instanceof Blob) {
+      downloadUrl = URL.createObjectURL(resolvedBlob);
       shouldRevoke = true;
     } else if (isHtml && writing.htmlContent) {
       downloadUrl = URL.createObjectURL(new Blob([writing.htmlContent], { type: 'text/html; charset=utf-8' }));
       shouldRevoke = true;
+    } else if ((activeDraft && activeDraft.pdfUrl) || writing.pdfUrl) {
+      downloadUrl = (activeDraft && activeDraft.pdfUrl) || writing.pdfUrl;
     }
   }
 
@@ -5686,57 +5984,11 @@ function revokeHtmlViewerBlobUrls() {
 
 async function resolveHtmlSiteZipBlob(writing) {
   if (!writing) return null;
-
-  // 1. Blob local déjà en mémoire / IndexedDB (tout juste uploadé ou déjà mis en cache)
-  if (writing.zipBlob instanceof Blob) return writing.zipBlob;
-  if (writing.pdfBlob instanceof Blob && isHtmlSiteZipDocument(writing)) return writing.pdfBlob;
-
-  // 2. En ligne : téléchargement depuis Supabase + mise en cache IndexedDB navigateur
-  if (navigator.onLine && writing.pdfUrl) {
-    try {
-      const resp = await fetch(writing.pdfUrl);
-      if (resp.ok) {
-        const blob = await resp.blob();
-        if (blob && blob.size > 0) {
-          writing.zipBlob = blob;
-          dbCacheWritingZipLocal(writing.id, blob, writing.pdfFileName || writing.zipFileName || '');
-          return blob;
-        }
-      }
-    } catch (e) {
-      console.warn('Fallback cache local ZIP site (Supabase indisponible):', e);
-    }
+  const resolved = await resolveDocumentBlob(writing, null);
+  if (resolved instanceof Blob) {
+    writing.zipBlob = resolved;
+    return resolved;
   }
-
-  // 3. Fallback app locale hors-ligne : fichier local embarqué (offline_sites/<id>.zip)
-  let localZipPath = writing.localZipPath || '';
-  if (!localZipPath) {
-    try {
-      const seedRes = await fetch('seed_writings.json');
-      if (seedRes.ok) {
-        const seedData = await seedRes.json();
-        if (Array.isArray(seedData)) {
-          const found = seedData.find(item => String(item.id) === String(writing.id));
-          if (found && found.localZipPath) localZipPath = found.localZipPath;
-        }
-      }
-    } catch (e) {}
-  }
-
-  if (localZipPath) {
-    try {
-      const localRes = await fetch(localZipPath);
-      if (localRes.ok) {
-        const blob = await localRes.blob();
-        if (blob && blob.size > 0) {
-          writing.zipBlob = blob;
-          dbCacheWritingZipLocal(writing.id, blob, writing.pdfFileName || writing.zipFileName || '');
-          return blob;
-        }
-      }
-    } catch (e) {}
-  }
-
   return null;
 }
 
@@ -5894,10 +6146,10 @@ async function mountStandaloneWebSiteZip(zipBlobOrBuffer) {
 async function resolveHtmlWritingContent(writing) {
   if (!writing) return '';
 
-  // 1. Blob local tout juste sélectionné ou stocké en IndexedDB
-  if (writing.pdfBlob instanceof Blob) {
+  const resolvedBlob = await resolveDocumentBlob(writing, null);
+  if (resolvedBlob instanceof Blob) {
     try {
-      const text = await writing.pdfBlob.text();
+      const text = await resolvedBlob.text();
       if (text && text.trim()) {
         writing.htmlContent = text;
         dbCacheWritingHtmlLocal(writing.id, text, writing.pdfFileName || '');
@@ -5906,43 +6158,19 @@ async function resolveHtmlWritingContent(writing) {
     } catch (e) {}
   }
 
-  // 2. En ligne : récupération de la dernière version depuis Supabase + mise en cache IndexedDB
-  if (navigator.onLine && writing.pdfUrl) {
-    try {
-      const resp = await fetch(writing.pdfUrl);
-      if (resp.ok) {
-        const text = await resp.text();
-        if (text && text.trim()) {
-          writing.htmlContent = text;
-          dbCacheWritingHtmlLocal(writing.id, text, writing.pdfFileName || '');
-          return text;
-        }
-      }
-    } catch (e) {
-      console.warn('Fallback cache local HTML (Supabase indisponible):', e);
-    }
-  }
-
-  // 3. Cache navigateur (IndexedDB / mémoire)
+  // Cache navigateur (IndexedDB / mémoire)
   if (writing.htmlContent && String(writing.htmlContent).trim()) {
     return String(writing.htmlContent);
   }
 
-  // 4. Fallback app locale hors-ligne : recherche dans seed_writings.json
-  try {
-    const seedRes = await fetch('seed_writings.json');
-    if (seedRes.ok) {
-      const seedData = await seedRes.json();
-      if (Array.isArray(seedData)) {
-        const found = seedData.find(item => String(item.id) === String(writing.id));
-        if (found && found.htmlContent) {
-          writing.htmlContent = found.htmlContent;
-          dbCacheWritingHtmlLocal(writing.id, found.htmlContent, writing.pdfFileName || '');
-          return found.htmlContent;
-        }
-      }
-    }
-  } catch (e) {}
+  // Fallback app locale hors-ligne : recherche dans seed_writings.json
+  const seedMap = await getSeedWritingsMap();
+  const found = seedMap.get(String(writing.id));
+  if (found && found.htmlContent) {
+    writing.htmlContent = found.htmlContent;
+    dbCacheWritingHtmlLocal(writing.id, found.htmlContent, writing.pdfFileName || '');
+    return found.htmlContent;
+  }
 
   return '';
 }
@@ -7122,14 +7350,14 @@ async function openInteractiveFictionModal(writing) {
       || (writing.pdfFileName && writing.pdfFileName.toLowerCase().endsWith('.zip'))
       || (writing.pdfUrl && writing.pdfUrl.toLowerCase().endsWith('.zip'));
 
-    // Si le blob n'est pas en mémoire, le télécharger depuis l'URL publique de stockage
-    if (!sourceBlob && writing.pdfUrl) {
-      showLoader("Téléchargement du projet...");
-      const resp = await fetch(writing.pdfUrl);
-      if (!resp.ok) throw new Error("Fichier introuvable sur le serveur.");
-      sourceBlob = await resp.blob();
-      writing.pdfBlob = sourceBlob;
-      if (isZip) writing.zipBlob = sourceBlob;
+    // Résolution hors-ligne prioritaire (IndexedDB -> offline_docs embarqué -> Supabase + cache automatique)
+    if (!sourceBlob) {
+      showLoader("Chargement du projet (cache local / hors-ligne)...");
+      sourceBlob = await resolveDocumentBlob(writing, null);
+      if (sourceBlob) {
+        writing.pdfBlob = sourceBlob;
+        if (isZip) writing.zipBlob = sourceBlob;
+      }
     }
 
     // Vérifier les magic bytes PK du blob
@@ -13138,6 +13366,7 @@ document.addEventListener('DOMContentLoaded', () => {
     await refreshShowcase();
     await refreshAdminWritings();
     updateRebuildStatus();
+    syncAllDocumentsToLocalCache().catch(() => {});
   });
 
   window.addEventListener('offline', () => {
@@ -13175,7 +13404,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }, 350);
 
-    // Synchronisation vers Supabase en arrière-plan
+    // Synchronisation vers Supabase en arrière-plan + mise en cache locale automatique de tous les documents (.pdf, .odt, .html, .zip)
     syncLocalToSupabase().catch(err => console.warn('Sync background:', err));
+    setTimeout(() => {
+      syncAllDocumentsToLocalCache().catch(err => console.warn('Cache offline background:', err));
+    }, 1200);
   })();
 });

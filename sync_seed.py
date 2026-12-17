@@ -6,12 +6,63 @@ afin qu'ils soient directement embarqués dans le .dmg et le .app lors de la com
 """
 
 import urllib.request
+import urllib.parse
+import hashlib
 import json
 import os
 import sys
 
 SUPABASE_URL = "https://thyiltzizyzlehxhhbjk.supabase.co"
 SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRoeWlsdHppenl6bGVoeGhoYmprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NzMyNDAsImV4cCI6MjEwNzQ0OTI0MH0._0HV4R35WKS9KnFnJJ5Khh5AeOLbARPOSIld_NdgUQ0"
+
+def guess_extension(url_str, file_name=""):
+    for cand in (file_name, url_str):
+        if not cand:
+            continue
+        clean = str(cand).lower().split("?")[0]
+        for ext in (".pdf", ".odt", ".html", ".htm", ".zip", ".twee", ".txt"):
+            if clean.endswith(ext):
+                return ext.lstrip(".")
+    return "pdf"
+
+def download_offline_doc(url_str, item_id, suffix, file_name, offline_dir, stats):
+    if not url_str or not str(url_str).startswith(("http://", "https://")):
+        return None
+    ext = guess_extension(url_str, file_name)
+    url_hash = hashlib.md5(str(url_str).encode("utf-8")).hexdigest()[:8]
+    safe_id = "".join(c for c in str(item_id) if c.isalnum() or c in ("-", "_")) or "doc"
+    safe_suffix = "".join(c for c in str(suffix) if c.isalnum() or c in ("-", "_")) or "main"
+    local_name = f"{safe_id}_{safe_suffix}_{url_hash}.{ext}"
+    local_rel = f"offline_docs/{local_name}"
+    local_abs = os.path.join(offline_dir, local_name)
+
+    if os.path.exists(local_abs) and os.path.getsize(local_abs) > 0:
+        stats["cached"] += 1
+        return local_rel
+
+    try:
+        # Encoder proprement les espaces/accents éventuels dans l'URL
+        parsed = urllib.parse.urlsplit(str(url_str))
+        safe_url = urllib.parse.urlunsplit((
+            parsed.scheme,
+            parsed.netloc,
+            urllib.parse.quote(urllib.parse.unquote(parsed.path), safe="/:@!$&'()*+,;=-._~"),
+            parsed.query,
+            parsed.fragment
+        ))
+        req = urllib.request.Request(safe_url, headers={"User-Agent": "AntreDuCaddrillage-OfflineSync/1.0"})
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw_bytes = resp.read()
+        if raw_bytes and len(raw_bytes) > 0:
+            with open(local_abs, "wb") as f_out:
+                f_out.write(raw_bytes)
+            stats["downloaded"] += 1
+            stats["bytes"] += len(raw_bytes)
+            return local_rel
+    except Exception as e:
+        stats["failed"] += 1
+        print(f"  ⚠️  Échec téléchargement hors-ligne ({file_name or item_id}): {e}")
+    return None
 
 def sync_seed():
     print("============================================================")
@@ -65,6 +116,11 @@ def sync_seed():
                 except Exception:
                     pass
 
+        offline_docs_dir = os.path.join(script_dir, "offline_docs")
+        os.makedirs(offline_docs_dir, exist_ok=True)
+        dl_stats = {"downloaded": 0, "cached": 0, "failed": 0, "bytes": 0}
+        print("1b. Téléchargement des documents hors-ligne (.pdf, .odt, .html, .zip & jets)...")
+
         formatted = []
         for item in data:
             item_id = str(item.get("id"))
@@ -74,6 +130,9 @@ def sync_seed():
                     tags = json.loads(tags)
                 except Exception:
                     tags = [t.strip() for t in tags.split(",") if t.strip()]
+
+            pdf_url_str = str(item.get("pdf_url") or "")
+            pdf_name_str = str(item.get("pdf_name") or "")
 
             writing_dict = {
                 "id": item_id,
@@ -95,8 +154,6 @@ def sync_seed():
 
             if item_id in interactive_releases:
                 writing_dict["appReleases"] = interactive_releases[item_id]
-            if item_id in writing_drafts:
-                writing_dict["drafts"] = writing_drafts[item_id]
             if item_id in workshop_ids:
                 writing_dict["isWorkshop"] = True
             if item_id in abandoned_ids:
@@ -104,60 +161,48 @@ def sync_seed():
                 if item_id in abandoned_notes:
                     writing_dict["abandonedNote"] = abandoned_notes[item_id]
 
-            # Pour les pages HTML autonomes (catégorie Autre), embarquer le HTML dans seed_writings.json
-            # afin qu'elles fonctionnent aussi 100 % hors-ligne dans l'application locale macOS
-            pdf_url_str = str(item.get("pdf_url") or "")
-            pdf_name_str = str(item.get("pdf_name") or "")
-            is_standalone_html = (
-                item.get("category") != "fiction-interactive"
-                and (
-                    pdf_name_str.lower().endswith((".html", ".htm"))
-                    or pdf_url_str.lower().split("?")[0].endswith((".html", ".htm"))
-                )
-            )
-            if is_standalone_html and pdf_url_str:
-                try:
-                    req_html = urllib.request.Request(pdf_url_str)
-                    with urllib.request.urlopen(req_html, timeout=8) as resp_h:
-                        html_bytes = resp_h.read()
-                        if len(html_bytes) <= 4 * 1024 * 1024:
-                            writing_dict["htmlContent"] = html_bytes.decode("utf-8", errors="replace")
-                            writing_dict["htmlFileName"] = pdf_name_str or f"{item_id}.html"
-                except Exception as e_h:
-                    print(f"  ℹ️  HTML hors-ligne non récupéré pour '{writing_dict['title']}' ({e_h}).")
+            # Téléchargement systématique du fichier principal dans offline_docs/
+            if pdf_url_str:
+                local_rel = download_offline_doc(pdf_url_str, item_id, "main", pdf_name_str, offline_docs_dir, dl_stats)
+                if local_rel:
+                    writing_dict["localFilePath"] = local_rel
+                    if local_rel.endswith(".zip") and item.get("category") != "fiction-interactive":
+                        writing_dict["localZipPath"] = local_rel
+                        writing_dict["zipFileName"] = pdf_name_str or f"{item_id}.zip"
+                    elif local_rel.endswith((".html", ".htm")) and item.get("category") != "fiction-interactive":
+                        abs_html = os.path.join(script_dir, local_rel)
+                        try:
+                            if os.path.getsize(abs_html) <= 4 * 1024 * 1024:
+                                with open(abs_html, "r", encoding="utf-8", errors="replace") as f_h:
+                                    writing_dict["htmlContent"] = f_h.read()
+                                writing_dict["htmlFileName"] = pdf_name_str or f"{item_id}.html"
+                        except Exception:
+                            pass
 
-            # Pour les sites HTML complets en archive .zip (catégorie Autre), les télécharger dans offline_sites/
-            # afin qu'ils soient embarqués dans l'application locale macOS
-            is_standalone_zip_site = (
-                item.get("category") != "fiction-interactive"
-                and (
-                    pdf_name_str.lower().endswith(".zip")
-                    or pdf_url_str.lower().split("?")[0].endswith(".zip")
-                )
-            )
-            if is_standalone_zip_site and pdf_url_str:
-                try:
-                    offline_sites_dir = os.path.join(script_dir, "offline_sites")
-                    os.makedirs(offline_sites_dir, exist_ok=True)
-                    req_zip = urllib.request.Request(pdf_url_str)
-                    with urllib.request.urlopen(req_zip, timeout=20) as resp_z:
-                        zip_bytes = resp_z.read()
-                        if len(zip_bytes) <= 50 * 1024 * 1024:
-                            local_zip_rel = f"offline_sites/{item_id}.zip"
-                            with open(os.path.join(script_dir, local_zip_rel), "wb") as f_z:
-                                f_z.write(zip_bytes)
-                            writing_dict["localZipPath"] = local_zip_rel
-                            writing_dict["zipFileName"] = pdf_name_str or f"{item_id}.zip"
-                except Exception as e_z:
-                    print(f"  ℹ️  Site ZIP hors-ligne non récupéré pour '{writing_dict['title']}' ({e_z}).")
+            # Téléchargement de chaque Jet (versions antérieures & actuelles)
+            if item_id in writing_drafts and isinstance(writing_drafts[item_id], list):
+                drafts_enriched = []
+                for idx_d, d in enumerate(writing_drafts[item_id]):
+                    d_copy = dict(d) if isinstance(d, dict) else {}
+                    d_url = str(d_copy.get("pdfUrl") or "")
+                    d_name = str(d_copy.get("pdfFileName") or "")
+                    d_id = str(d_copy.get("id") or f"jet_{idx_d + 1}")
+                    if d_url:
+                        d_local = download_offline_doc(d_url, item_id, d_id, d_name, offline_docs_dir, dl_stats)
+                        if d_local:
+                            d_copy["localFilePath"] = d_local
+                    drafts_enriched.append(d_copy)
+                writing_dict["drafts"] = drafts_enriched
 
             formatted.append(writing_dict)
             
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(formatted, f, ensure_ascii=False, indent=2)
             
+        dl_mb = dl_stats["bytes"] / (1024 * 1024)
         print(f"✓ Succès : {len(formatted)} écrits enregistrés dans seed_writings.json.")
-        print(f"  Fichier prêt à être embarqué dans le prochain .dmg macOS !")
+        print(f"✓ Documents hors-ligne prêts : {dl_stats['downloaded']} téléchargé(s) ({dl_mb:.1f} Mo), {dl_stats['cached']} déjà en cache, {dl_stats['failed']} échec(s).")
+        print(f"  Fichiers prêts à être embarqués dans le prochain .dmg macOS !")
 
         # 2. Synchronisation de la configuration générale du site (site_settings.json)
         print("2. Synchronisation de la configuration générale (site_settings.json)...")

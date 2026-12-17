@@ -19,12 +19,13 @@
     "pdfFileSize": "47.3 Ko",
     "createdAt": 1797441484211,
     "updatedAt": 1797441484211,
-    "isAbandoned": true
+    "isAbandoned": true,
+    "localFilePath": "offline_docs/1797441484211_main_993b5974.odt"
   },
   {
     "id": "1797441373546",
     "title": "Projet méta théâtre",
-    "category": "nouvelle",
+    "category": "autre",
     "summary": "Projet de pièce de théâtre méta abandonné",
     "poetryText": "",
     "tags": [
@@ -41,8 +42,9 @@
     "pdfFileName": "projet théâtre corrigé.odt",
     "pdfFileSize": "31.8 Ko",
     "createdAt": 1797441373546,
-    "updatedAt": 1797441373546,
-    "isAbandoned": true
+    "updatedAt": 1797515526104,
+    "isAbandoned": true,
+    "localFilePath": "offline_docs/1797441373546_main_3330c238.odt"
   },
   {
     "id": "1797439766097",
@@ -69,7 +71,8 @@
     "pdfFileSize": "124.8 Ko",
     "createdAt": 1797439766097,
     "updatedAt": 1797439766097,
-    "isWorkshop": true
+    "isWorkshop": true,
+    "localFilePath": "offline_docs/1797439766097_main_769e377a.odt"
   },
   {
     "id": "1793364349676",
@@ -98,7 +101,8 @@
       "windowsUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Windows_Setup.exe",
       "windowsPortableUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Windows_Portable.exe",
       "androidUrl": "https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Android.apk"
-    }
+    },
+    "localFilePath": "offline_docs/1793364349676_main_68de87be.html"
   },
   {
     "id": "1792047641471",
@@ -119,13 +123,14 @@
     "pdfFileName": "Tonio et la biscotte divine.pdf",
     "pdfFileSize": "58 Ko",
     "createdAt": 1792047641471,
-    "updatedAt": 1792047641471
+    "updatedAt": 1792047641471,
+    "localFilePath": "offline_docs/1792047641471_main_928880e5.pdf"
   },
   {
     "id": "1792046989977",
-    "title": "Que faire à Fluville ? (Texte brut)",
-    "category": "nouvelle",
-    "summary": "(Ce document est une retranscription de tout le contenu écrit et visuel présent sur le site \"que-faire-a-fluville.fr\", un faux blog sur un des personnages du roman l'Iinspecteur Hobbles et l'affaire du Flubridge)",
+    "title": "Que-faire-à-Fluville.fr",
+    "category": "autre",
+    "summary": "\"que-faire-a-fluville.fr\", un faux blog sur un des personnages du roman l'Iinspecteur Hobbles et l'affaire du Flubridge",
     "poetryText": "",
     "tags": [
       "Bonus",
@@ -133,13 +138,16 @@
     ],
     "displayDate": "Mars 2026",
     "pageCount": 18,
-    "wordCount": 8131,
-    "readingTime": "~41 min",
-    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1792046989977_1792046989978.pdf",
-    "pdfFileName": "que-faire-a-Fluville.fr Texte brut test export.pdf",
-    "pdfFileSize": "440.6 Ko",
+    "wordCount": 11407,
+    "readingTime": "25min",
+    "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1792046989977_1797516415539.zip",
+    "pdfFileName": "que-faire-a-fluville.zip",
+    "pdfFileSize": "408 Ko",
     "createdAt": 1792046989978,
-    "updatedAt": 1792046989978
+    "updatedAt": 1797516415538,
+    "localFilePath": "offline_docs/1792046989977_main_e835b906.zip",
+    "localZipPath": "offline_docs/1792046989977_main_e835b906.zip",
+    "zipFileName": "que-faire-a-fluville.zip"
   },
   {
     "id": "1792046291094",
@@ -156,7 +164,8 @@
     "pdfFileName": "Poème pour ne pas m'oublier.pdf",
     "pdfFileSize": "23.4 Ko",
     "createdAt": 1792046291095,
-    "updatedAt": 1792046291095
+    "updatedAt": 1792046291095,
+    "localFilePath": "offline_docs/1792046291094_main_70791217.pdf"
   },
   {
     "id": "1792046124419",
@@ -173,7 +182,8 @@
     "pdfFileName": "Soleil intérieur:extérieur.pdf",
     "pdfFileSize": "19.3 Ko",
     "createdAt": 1792046124419,
-    "updatedAt": 1792046124419
+    "updatedAt": 1792046124419,
+    "localFilePath": "offline_docs/1792046124419_main_e6fdf2ed.pdf"
   },
   {
     "id": "1792045990353",
@@ -190,7 +200,8 @@
     "pdfFileName": "Vaporisation créative.pdf",
     "pdfFileSize": "22.1 Ko",
     "createdAt": 1792045990353,
-    "updatedAt": 1792045990353
+    "updatedAt": 1792045990353,
+    "localFilePath": "offline_docs/1792045990353_main_5c274399.pdf"
   },
   {
     "id": "1792007976735",
@@ -207,7 +218,8 @@
     "pdfFileName": "La montagne s'endort.pdf",
     "pdfFileSize": "21.2 Ko",
     "createdAt": 1792007976735,
-    "updatedAt": 1792007976735
+    "updatedAt": 1792007976735,
+    "localFilePath": "offline_docs/1792007976735_main_8de2bb9b.pdf"
   },
   {
     "id": "1792007725878",
@@ -224,7 +236,8 @@
     "pdfFileName": "La vision.pdf",
     "pdfFileSize": "19.4 Ko",
     "createdAt": 1792007725878,
-    "updatedAt": 1792007764581
+    "updatedAt": 1792007764581,
+    "localFilePath": "offline_docs/1792007725878_main_93cdef39.pdf"
   },
   {
     "id": "1792007247602",
@@ -241,7 +254,8 @@
     "pdfFileName": "Innondation cérébrale.pdf",
     "pdfFileSize": "19 Ko",
     "createdAt": 1792007247602,
-    "updatedAt": 1792007448839
+    "updatedAt": 1792007448839,
+    "localFilePath": "offline_docs/1792007247602_main_cd27eb7f.pdf"
   },
   {
     "id": "1792007158279",
@@ -258,7 +272,8 @@
     "pdfFileName": "(Faux) Sonnet sur la ville.pdf",
     "pdfFileSize": "19.6 Ko",
     "createdAt": 1792007158279,
-    "updatedAt": 1792007360951
+    "updatedAt": 1792007360951,
+    "localFilePath": "offline_docs/1792007158279_main_1567f2b9.pdf"
   },
   {
     "id": "1792006991209",
@@ -275,7 +290,8 @@
     "pdfFileName": "Ce matin, toutes les choses avaient changé.pdf",
     "pdfFileSize": "28.8 Ko",
     "createdAt": 1792006991209,
-    "updatedAt": 1792007054731
+    "updatedAt": 1792007054731,
+    "localFilePath": "offline_docs/1792006991209_main_b72eff26.pdf"
   },
   {
     "id": "1792006895789",
@@ -292,7 +308,8 @@
     "pdfFileName": "L'écrivain ne sait où regarder.pdf",
     "pdfFileSize": "18.7 Ko",
     "createdAt": 1792006895789,
-    "updatedAt": 1792006895789
+    "updatedAt": 1792006895789,
+    "localFilePath": "offline_docs/1792006895789_main_eea2ab40.pdf"
   },
   {
     "id": "1792006694753",
@@ -309,7 +326,8 @@
     "pdfFileName": "La graine lyrique.pdf",
     "pdfFileSize": "19.4 Ko",
     "createdAt": 1792006694753,
-    "updatedAt": 1792006694753
+    "updatedAt": 1792006694753,
+    "localFilePath": "offline_docs/1792006694753_main_3a1fe29d.pdf"
   },
   {
     "id": "1791990813640",
@@ -326,7 +344,8 @@
     "pdfFileName": "Petit prince d'un royaume intangible.pdf",
     "pdfFileSize": "18 Ko",
     "createdAt": 1791990813640,
-    "updatedAt": 1791990813640
+    "updatedAt": 1791990813640,
+    "localFilePath": "offline_docs/1791990813640_main_71eeadac.pdf"
   },
   {
     "id": "1791990715411",
@@ -343,7 +362,8 @@
     "pdfFileName": "Le poète moderne.pdf",
     "pdfFileSize": "19.4 Ko",
     "createdAt": 1791990715411,
-    "updatedAt": 1791990715411
+    "updatedAt": 1791990715411,
+    "localFilePath": "offline_docs/1791990715411_main_fa76b229.pdf"
   },
   {
     "id": "1791990541078",
@@ -360,7 +380,8 @@
     "pdfFileName": "La fausse faucheuse.pdf",
     "pdfFileSize": "24.1 Ko",
     "createdAt": 1791990541078,
-    "updatedAt": 1791990541078
+    "updatedAt": 1791990541078,
+    "localFilePath": "offline_docs/1791990541078_main_e30598fb.pdf"
   },
   {
     "id": "1791990276711",
@@ -377,7 +398,8 @@
     "pdfFileName": "L'infidèle inspiration .pdf",
     "pdfFileSize": "17.3 Ko",
     "createdAt": 1791990276711,
-    "updatedAt": 1791990276711
+    "updatedAt": 1791990276711,
+    "localFilePath": "offline_docs/1791990276711_main_2b387ac4.pdf"
   },
   {
     "id": "1791989980500",
@@ -394,7 +416,8 @@
     "pdfFileName": "Émergence .pdf",
     "pdfFileSize": "32.1 Ko",
     "createdAt": 1791989980502,
-    "updatedAt": 1791989980502
+    "updatedAt": 1791989980502,
+    "localFilePath": "offline_docs/1791989980500_main_3159befa.pdf"
   },
   {
     "id": "1791989421530",
@@ -417,7 +440,8 @@
     "pdfFileName": "Macombah.pdf",
     "pdfFileSize": "41.2 Ko",
     "createdAt": 1791989421530,
-    "updatedAt": 1791989421530
+    "updatedAt": 1791989421530,
+    "localFilePath": "offline_docs/1791989421530_main_c01b98c8.pdf"
   },
   {
     "id": "1791989158405",
@@ -434,7 +458,8 @@
     "pdfFileName": "La fin .pdf",
     "pdfFileSize": "19.2 Ko",
     "createdAt": 1791989158405,
-    "updatedAt": 1792002262570
+    "updatedAt": 1792002262570,
+    "localFilePath": "offline_docs/1791989158405_main_6b3fea20.pdf"
   },
   {
     "id": "1791989019603",
@@ -455,7 +480,8 @@
     "pdfFileName": "le fils de Saturne .pdf",
     "pdfFileSize": "59.6 Ko",
     "createdAt": 1791989019603,
-    "updatedAt": 1791989019603
+    "updatedAt": 1791989019603,
+    "localFilePath": "offline_docs/1791989019603_main_d5b0ccd9.pdf"
   },
   {
     "id": "1791988512772",
@@ -476,7 +502,8 @@
     "pdfFileName": "Le commisaire Gersault et le voleur de film .pdf",
     "pdfFileSize": "48 Ko",
     "createdAt": 1791988512772,
-    "updatedAt": 1791988512772
+    "updatedAt": 1791988512772,
+    "localFilePath": "offline_docs/1791988512772_main_c6d6002a.pdf"
   },
   {
     "id": "1791988209153",
@@ -497,7 +524,8 @@
     "pdfFileName": "Machine fumante.pdf",
     "pdfFileSize": "28.9 Ko",
     "createdAt": 1791988209153,
-    "updatedAt": 1791988209153
+    "updatedAt": 1791988209153,
+    "localFilePath": "offline_docs/1791988209153_main_3f2398b3.pdf"
   },
   {
     "id": "1791987959437",
@@ -519,7 +547,8 @@
     "pdfFileName": "Le basculement comique .pdf",
     "pdfFileSize": "24.3 Ko",
     "createdAt": 1791987959437,
-    "updatedAt": 1791987959437
+    "updatedAt": 1791987959437,
+    "localFilePath": "offline_docs/1791987959437_main_1b05fb9b.pdf"
   },
   {
     "id": "1791987581187",
@@ -543,7 +572,8 @@
     "pdfFileName": "Duel au début du monde .pdf",
     "pdfFileSize": "55.2 Ko",
     "createdAt": 1791987581188,
-    "updatedAt": 1791987581188
+    "updatedAt": 1791987581188,
+    "localFilePath": "offline_docs/1791987581187_main_79e0bd76.pdf"
   },
   {
     "id": "1791987335849",
@@ -565,7 +595,8 @@
     "pdfFileName": "La machine qui voulait tout résoudre.pdf",
     "pdfFileSize": "67.9 Ko",
     "createdAt": 1791987335849,
-    "updatedAt": 1791987335849
+    "updatedAt": 1791987335849,
+    "localFilePath": "offline_docs/1791987335849_main_c814844a.pdf"
   },
   {
     "id": "1791986769847",
@@ -588,7 +619,8 @@
     "pdfFileName": "Gardien de parabole.pdf",
     "pdfFileSize": "61.6 Ko",
     "createdAt": 1791986769847,
-    "updatedAt": 1791986769847
+    "updatedAt": 1791986769847,
+    "localFilePath": "offline_docs/1791986769847_main_f72cf011.pdf"
   },
   {
     "id": "1791986407144",
@@ -607,7 +639,8 @@
     "pdfFileName": "File d'attente.pdf",
     "pdfFileSize": "37.8 Ko",
     "createdAt": 1791986407144,
-    "updatedAt": 1791986407144
+    "updatedAt": 1791986407144,
+    "localFilePath": "offline_docs/1791986407144_main_e5a253ae.pdf"
   },
   {
     "id": "1791986097559",
@@ -627,7 +660,8 @@
     "pdfFileName": "Le roi du rire .pdf",
     "pdfFileSize": "23.1 Ko",
     "createdAt": 1791986097559,
-    "updatedAt": 1791986097559
+    "updatedAt": 1791986097559,
+    "localFilePath": "offline_docs/1791986097559_main_9c97a701.pdf"
   },
   {
     "id": "1791985728118",
@@ -648,7 +682,8 @@
     "pdfFileName": "Comme neige au soleil.pdf",
     "pdfFileSize": "49.7 Ko",
     "createdAt": 1791985728118,
-    "updatedAt": 1791985728118
+    "updatedAt": 1791985728118,
+    "localFilePath": "offline_docs/1791985728118_main_5d7a88e0.pdf"
   },
   {
     "id": "1791985234053",
@@ -672,7 +707,8 @@
     "pdfFileName": "25 jours avec Variato.pdf",
     "pdfFileSize": "87.7 Ko",
     "createdAt": 1791985234053,
-    "updatedAt": 1791985234053
+    "updatedAt": 1791985234053,
+    "localFilePath": "offline_docs/1791985234053_main_cb5f5491.pdf"
   },
   {
     "id": "1791984804826",
@@ -693,7 +729,8 @@
     "pdfFileName": "De toute les couleurs.pdf",
     "pdfFileSize": "78.1 Ko",
     "createdAt": 1791984804826,
-    "updatedAt": 1791984804826
+    "updatedAt": 1791984804826,
+    "localFilePath": "offline_docs/1791984804826_main_81008687.pdf"
   },
   {
     "id": "1791983268500",
@@ -717,7 +754,8 @@
     "pdfFileName": "Drôle d'Halloween pour Johnny Falcon .pdf",
     "pdfFileSize": "52.7 Ko",
     "createdAt": 1791983268500,
-    "updatedAt": 1791983268500
+    "updatedAt": 1791983268500,
+    "localFilePath": "offline_docs/1791983268500_main_b33128bc.pdf"
   },
   {
     "id": "1791982629335",
@@ -739,7 +777,8 @@
     "pdfFileName": "Le bain de minuit.pdf",
     "pdfFileSize": "214.9 Ko",
     "createdAt": 1791982629335,
-    "updatedAt": 1791982629335
+    "updatedAt": 1791982629335,
+    "localFilePath": "offline_docs/1791982629335_main_2687045d.pdf"
   },
   {
     "id": "1791982225707",
@@ -761,7 +800,8 @@
     "pdfFileName": "La comète.pdf",
     "pdfFileSize": "35.3 Ko",
     "createdAt": 1791982225707,
-    "updatedAt": 1791982225707
+    "updatedAt": 1791982225707,
+    "localFilePath": "offline_docs/1791982225707_main_75075d69.pdf"
   },
   {
     "id": "1791981345760",
@@ -782,7 +822,8 @@
     "pdfFileName": "Confluent douteux.pdf",
     "pdfFileSize": "69.5 Ko",
     "createdAt": 1791981345760,
-    "updatedAt": 1791981345760
+    "updatedAt": 1791981345760,
+    "localFilePath": "offline_docs/1791981345760_main_aea03553.pdf"
   },
   {
     "id": "1791980971831",
@@ -803,7 +844,8 @@
     "pdfFileName": "L'ombre et les flammes.pdf",
     "pdfFileSize": "35.1 Ko",
     "createdAt": 1791980971831,
-    "updatedAt": 1791980971831
+    "updatedAt": 1791980971831,
+    "localFilePath": "offline_docs/1791980971831_main_f025ca97.pdf"
   },
   {
     "id": "1791970148818",
@@ -825,7 +867,8 @@
     "pdfFileName": "La crise de l'écrivain.pdf",
     "pdfFileSize": "395.2 Ko",
     "createdAt": 1791970148819,
-    "updatedAt": 1791970148819
+    "updatedAt": 1791970148819,
+    "localFilePath": "offline_docs/1791970148818_main_7a32c11e.pdf"
   },
   {
     "id": "1791969816358",
@@ -842,7 +885,8 @@
     "pdfFileName": "Marmite géante.pdf",
     "pdfFileSize": "26.4 Ko",
     "createdAt": 1791969816360,
-    "updatedAt": 1791969816360
+    "updatedAt": 1791969816360,
+    "localFilePath": "offline_docs/1791969816358_main_7e06f473.pdf"
   },
   {
     "id": "1791969238959",
@@ -859,7 +903,8 @@
     "pdfFileName": "Problème de transmission.pdf",
     "pdfFileSize": "19.7 Ko",
     "createdAt": 1791969238960,
-    "updatedAt": 1791969523691
+    "updatedAt": 1791969523691,
+    "localFilePath": "offline_docs/1791969238959_main_841bbf45.pdf"
   },
   {
     "id": "1791969158869",
@@ -876,7 +921,8 @@
     "pdfFileName": "Rite d'un amour trop explicite.pdf",
     "pdfFileSize": "21.6 Ko",
     "createdAt": 1791969158870,
-    "updatedAt": 1791969158870
+    "updatedAt": 1791969158870,
+    "localFilePath": "offline_docs/1791969158869_main_215e6400.pdf"
   },
   {
     "id": "1791968976585",
@@ -893,7 +939,8 @@
     "pdfFileName": "Le poète malade.pdf",
     "pdfFileSize": "18.5 Ko",
     "createdAt": 1791968976586,
-    "updatedAt": 1791968976586
+    "updatedAt": 1791968976586,
+    "localFilePath": "offline_docs/1791968976585_main_613a0f22.pdf"
   },
   {
     "id": "1791965268627",
@@ -915,7 +962,8 @@
     "pdfFileName": "Opération chute du démiurge.pdf",
     "pdfFileSize": "67.7 Ko",
     "createdAt": 1791965268627,
-    "updatedAt": 1791965268627
+    "updatedAt": 1791965268627,
+    "localFilePath": "offline_docs/1791965268627_main_23524735.pdf"
   },
   {
     "id": "1791964737630",
@@ -932,7 +980,8 @@
     "pdfFileName": "Nuée pétillante.pdf",
     "pdfFileSize": "19.4 Ko",
     "createdAt": 1791964737631,
-    "updatedAt": 1791964737631
+    "updatedAt": 1791964737631,
+    "localFilePath": "offline_docs/1791964737630_main_22cf0f32.pdf"
   },
   {
     "id": "1791963858104",
@@ -949,7 +998,8 @@
     "pdfFileName": "Symbiose contre l’absurdité.pdf",
     "pdfFileSize": "30.4 Ko",
     "createdAt": 1791963858105,
-    "updatedAt": 1791963858105
+    "updatedAt": 1791963858105,
+    "localFilePath": "offline_docs/1791963858104_main_170d8ba5.pdf"
   },
   {
     "id": "1791963384609",
@@ -966,7 +1016,8 @@
     "pdfFileName": "Le diablotin et son maître.pdf",
     "pdfFileSize": "22.5 Ko",
     "createdAt": 1791963384609,
-    "updatedAt": 1791963418195
+    "updatedAt": 1791963418195,
+    "localFilePath": "offline_docs/1791963384609_main_9f9f86ac.pdf"
   },
   {
     "id": "1791962570780",
@@ -983,7 +1034,8 @@
     "pdfFileName": "Va voir là-bas si j’y suis.pdf",
     "pdfFileSize": "24.7 Ko",
     "createdAt": 1791962570780,
-    "updatedAt": 1791962570780
+    "updatedAt": 1791962570780,
+    "localFilePath": "offline_docs/1791962570780_main_580756c2.pdf"
   },
   {
     "id": "1791962290111",
@@ -1000,7 +1052,8 @@
     "pdfFileName": "Dramaturgie sans dramaturge .pdf",
     "pdfFileSize": "24.7 Ko",
     "createdAt": 1791962290111,
-    "updatedAt": 1791962290111
+    "updatedAt": 1791962290111,
+    "localFilePath": "offline_docs/1791962290111_main_24092a91.pdf"
   },
   {
     "id": "1791920026904",
@@ -1017,7 +1070,8 @@
     "pdfFileName": "Le soufre des âmes .pdf",
     "pdfFileSize": "21.4 Ko",
     "createdAt": 1791920026904,
-    "updatedAt": 1791920026904
+    "updatedAt": 1791920026904,
+    "localFilePath": "offline_docs/1791920026904_main_f21a32fb.pdf"
   },
   {
     "id": "1791919764089",
@@ -1034,7 +1088,8 @@
     "pdfFileName": "La langue et le poète.pdf",
     "pdfFileSize": "19.7 Ko",
     "createdAt": 1791919764089,
-    "updatedAt": 1791919764089
+    "updatedAt": 1791919764089,
+    "localFilePath": "offline_docs/1791919764089_main_3c693abf.pdf"
   },
   {
     "id": "1791911120682",
@@ -1056,6 +1111,7 @@
     "pdfFileSize": "111.3 Ko",
     "createdAt": 1791911120682,
     "updatedAt": 1797513481654,
+    "localFilePath": "offline_docs/1791911120682_main_f9fca985.pdf",
     "drafts": [
       {
         "id": "jet_1",
@@ -1065,7 +1121,8 @@
         "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1791911120682.pdf",
         "pdfFileName": "Illusion d'optique .pdf",
         "pdfFileSize": "67.4 Ko",
-        "uploadedAt": 1791911120682
+        "uploadedAt": 1791911120682,
+        "localFilePath": "offline_docs/1791911120682_jet_1_e3707575.pdf"
       },
       {
         "id": "jet_1797512576516",
@@ -1075,7 +1132,8 @@
         "pdfUrl": "https://thyiltzizyzlehxhhbjk.supabase.co/storage/v1/object/public/pdfs/1791911120682_1797513481654.pdf",
         "pdfFileName": "Illusion d'optique (second jet).pdf",
         "pdfFileSize": "111.3 Ko",
-        "uploadedAt": 1797513482287
+        "uploadedAt": 1797513482287,
+        "localFilePath": "offline_docs/1791911120682_jet_1797512576516_f9fca985.pdf"
       }
     ]
   },
@@ -1098,7 +1156,8 @@
     "pdfFileName": "Le musée des concepts .pdf",
     "pdfFileSize": "89.8 Ko",
     "createdAt": 1791904998895,
-    "updatedAt": 1791904998895
+    "updatedAt": 1791904998895,
+    "localFilePath": "offline_docs/1791904998895_main_9ceaf1a7.pdf"
   },
   {
     "id": "1791904625451",
@@ -1120,7 +1179,8 @@
     "pdfFileName": "Le-narrateur-incarné.pdf",
     "pdfFileSize": "216.7 Ko",
     "createdAt": 1791904625451,
-    "updatedAt": 1796204149119
+    "updatedAt": 1796204149119,
+    "localFilePath": "offline_docs/1791904625451_main_427b7ea6.pdf"
   },
   {
     "id": "1791902266299",
@@ -1147,7 +1207,8 @@
     "pdfFileName": "L'inspecteur Hobbles et l'affaire du Flubridge.pdf",
     "pdfFileSize": "634.4 Ko",
     "createdAt": 1791902266299,
-    "updatedAt": 1796910174653
+    "updatedAt": 1796910174653,
+    "localFilePath": "offline_docs/1791902266299_main_b9c96478.pdf"
   },
   {
     "id": "1791901803932",
@@ -1168,7 +1229,8 @@
     "pdfFileName": "Le rire blanc.pdf",
     "pdfFileSize": "40.9 Ko",
     "createdAt": 1791901803932,
-    "updatedAt": 1791901803932
+    "updatedAt": 1791901803932,
+    "localFilePath": "offline_docs/1791901803932_main_b6105f57.pdf"
   },
   {
     "id": "1791901440778",
@@ -1190,7 +1252,8 @@
     "pdfFileName": "Une extinction de plus.pdf",
     "pdfFileSize": "311 Ko",
     "createdAt": 1791901440778,
-    "updatedAt": 1791901440778
+    "updatedAt": 1791901440778,
+    "localFilePath": "offline_docs/1791901440778_main_a57aff44.pdf"
   },
   {
     "id": "1791900880567",
@@ -1211,7 +1274,8 @@
     "pdfFileName": "L'étrange palais mental de l'écrivain.pdf",
     "pdfFileSize": "183.3 Ko",
     "createdAt": 1791900880567,
-    "updatedAt": 1791900880567
+    "updatedAt": 1791900880567,
+    "localFilePath": "offline_docs/1791900880567_main_1d6c3732.pdf"
   },
   {
     "id": "1791890042039",
@@ -1233,7 +1297,8 @@
     "pdfFileName": "Le-poete-et-la-montagne-corrigé.pdf",
     "pdfFileSize": "120.1 Ko",
     "createdAt": 1791890042039,
-    "updatedAt": 1791890042039
+    "updatedAt": 1791890042039,
+    "localFilePath": "offline_docs/1791890042039_main_f4fe4065.pdf"
   },
   {
     "id": "1791887868966",
@@ -1256,7 +1321,8 @@
     "pdfFileName": "L'Échappée de la Brume.pdf",
     "pdfFileSize": "118.8 Ko",
     "createdAt": 1791887868966,
-    "updatedAt": 1791888714956
+    "updatedAt": 1791888714956,
+    "localFilePath": "offline_docs/1791887868966_main_2459915d.pdf"
   },
   {
     "id": "1791887204407",
@@ -1277,7 +1343,8 @@
     "pdfFileName": "Et ainsi le président mourut (v1.3).pdf",
     "pdfFileSize": "319.3 Ko",
     "createdAt": 1791887204408,
-    "updatedAt": 1791888745560
+    "updatedAt": 1791888745560,
+    "localFilePath": "offline_docs/1791887204407_main_8fbeffa4.pdf"
   },
   {
     "id": "1791881785518",
@@ -1299,6 +1366,7 @@
     "pdfFileName": "21-000-Lieu-sous-les-mers.pdf",
     "pdfFileSize": "244.5 Ko",
     "createdAt": 1791881785518,
-    "updatedAt": 1791888759673
+    "updatedAt": 1791888759673,
+    "localFilePath": "offline_docs/1791881785518_main_821cc4be.pdf"
   }
 ]

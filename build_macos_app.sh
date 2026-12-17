@@ -98,6 +98,12 @@ if [ -d "offline_sites" ]; then
     cp -R offline_sites "$APP_DIR/Contents/Resources/"
 fi
 
+# Copie de TOUS les documents hors-ligne (.pdf, .odt, .html, .zip & jets)
+if [ -d "offline_docs" ]; then
+    echo "  -> Intégration de tous les écrits hors-ligne (offline_docs/)..."
+    cp -R offline_docs "$APP_DIR/Contents/Resources/"
+fi
+
 # Copie des images (thèmes, fonds, icônes)
 cp *.jpg *.jpeg *.png *.webp *.svg *.gif *.ico "$APP_DIR/Contents/Resources/" 2>/dev/null || true
 
