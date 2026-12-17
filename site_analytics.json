@@ -1,9 +1,71 @@
 {
-  "totalVisits": 2,
-  "totalReads": 0,
+  "totalVisits": 6,
+  "totalReads": 1,
   "totalDownloads": 0,
-  "writingViews": {},
+  "writingViews": {
+    "1791983268500": 1
+  },
   "events": [
+    {
+      "id": "evt_1797514932723_1iqqb",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797514932723
+    },
+    {
+      "id": "evt_1797487058454_koqn8",
+      "type": "visit_workshop",
+      "title": "Atelier des projets en cours (Béta-lecture)",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797487058454
+    },
+    {
+      "id": "evt_1797486627980_ln1v8",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797486627980
+    },
+    {
+      "id": "evt_1797486538894_utaa5",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797486538894
+    },
+    {
+      "id": "evt_1797451829038_pzagp",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797451829038
+    },
+    {
+      "id": "evt_1797441667230_xpvzc",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797441667230
+    },
     {
       "id": "evt_1797441208888_748b6",
       "type": "visit",
@@ -15,5 +77,5 @@
       "timestamp": 1797441208888
     }
   ],
-  "updatedAt": 1797441216938
+  "updatedAt": 1797514933101
 }

@@ -36,3 +36,4 @@ Pour remplacer une icône provisoire par la tienne faite main, il te suffit de r
 - `atelier.svg` — Cône de chantier (bouton Atelier des projets en cours)
 - `odt.svg` — Document texte bleu (fichiers LibreOffice `.odt`)
 - `abandoned.svg` — Boîte d'archives privée (bouton Projets abandonnés)
+- `autre.svg` — Onglet de catégorie « Autre » (théâtre, script, page HTML, formats divers)

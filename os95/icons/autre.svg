@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Icône pixel-art Win95 pour la catégorie Autre (script / théâtre / page web / divers) -->
+  <rect x="2" y="1" width="10" height="14" fill="#ffffff"/>
+  <rect x="2" y="1" width="10" height="1" fill="#808080"/>
+  <rect x="2" y="1" width="1" height="14" fill="#808080"/>
+  <rect x="12" y="4" width="1" height="11" fill="#000000"/>
+  <rect x="2" y="15" width="11" height="1" fill="#000000"/>
+  <!-- Coin plié -->
+  <rect x="10" y="1" width="2" height="3" fill="#c0c0c0"/>
+  <rect x="12" y="3" width="1" height="1" fill="#000000"/>
+  <rect x="10" y="4" width="2" height="1" fill="#808080"/>
+  <rect x="10" y="2" width="1" height="2" fill="#808080"/>
+  <!-- Étoile / symbole créatif violet-bleu au centre -->
+  <rect x="6" y="5" width="2" height="1" fill="#800080"/>
+  <rect x="5" y="6" width="4" height="2" fill="#a040c0"/>
+  <rect x="4" y="7" width="6" height="1" fill="#800080"/>
+  <rect x="6" y="8" width="2" height="2" fill="#800080"/>
+  <!-- Lignes de script -->
+  <rect x="4" y="11" width="6" height="1" fill="#404040"/>
+  <rect x="4" y="13" width="4" height="1" fill="#404040"/>
+</svg>

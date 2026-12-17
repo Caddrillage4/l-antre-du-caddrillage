@@ -429,6 +429,10 @@ body.theme-os95 #readerOpenTabBtn > svg,
 body.theme-os95 #btnInteractiveDownloadsMenu > svg:first-of-type,
 body.theme-os95 #interactiveFullscreenBtn > svg,
 body.theme-os95 #btnExitInteractiveModal > svg,
+body.theme-os95 #htmlViewerCommentBtn > svg,
+body.theme-os95 #htmlViewerDownloadBtn > svg,
+body.theme-os95 #htmlViewerOpenTabBtn > svg,
+body.theme-os95 #htmlViewerFullscreenBtn > svg,
 body.theme-os95 .search-input-icon > svg,
 body.theme-os95 #btnReturnShowcase > svg {
   display: none !important;
@@ -460,6 +464,10 @@ body.theme-os95 #readerOpenTabBtn::before,
 body.theme-os95 #btnInteractiveDownloadsMenu::before,
 body.theme-os95 #interactiveFullscreenBtn::before,
 body.theme-os95 #btnExitInteractiveModal::before,
+body.theme-os95 #htmlViewerCommentBtn::before,
+body.theme-os95 #htmlViewerDownloadBtn::before,
+body.theme-os95 #htmlViewerOpenTabBtn::before,
+body.theme-os95 #htmlViewerFullscreenBtn::before,
 body.theme-os95 .search-input-icon::before,
 body.theme-os95 #btnReturnShowcase::before,
 body.theme-os95 .category-tab::before,
@@ -490,6 +498,7 @@ body.theme-os95 .search-input-icon::before { background-image: url('os95/icons/s
 
 body.theme-os95 .btn-read::before { background-image: url('os95/icons/pdf.png'); }
 body.theme-os95 .btn-read.is-odt-doc::before { background-image: url('os95/icons/odt.svg'); }
+body.theme-os95 .btn-read.is-html-doc::before { background-image: url('os95/icons/globe.svg'); }
 body.theme-os95 .btn-play-interactive::before { background-image: url('os95/icons/play.svg'); }
 body.theme-os95 .btn-download::before { background-image: url('os95/icons/download.svg'); }
 body.theme-os95 button[id^="btn-dl-html-"]::before { background-image: url('os95/icons/globe.svg'); }
@@ -525,10 +534,16 @@ body.theme-os95 .category-tab[data-category="nouvelle-longue"]::before { backgro
 body.theme-os95 .category-tab[data-category="roman"]::before { background-image: url('os95/icons/pdf.png'); }
 body.theme-os95 .category-tab[data-category="poesie"]::before { background-image: url('os95/icons/txt.png'); }
 body.theme-os95 .category-tab[data-category="fiction-interactive"]::before { background-image: url('os95/icons/terminal.png'); }
+body.theme-os95 .category-tab[data-category="autre"]::before { background-image: url('os95/icons/autre.svg'); }
 
-/* Lecteurs PDF & Fiction Interactive */
+/* Lecteurs PDF, Fiction Interactive & Visionneuse HTML */
 body.theme-os95 #pdfReaderModal .reader-header-left::before { background-image: url('os95/icons/pdf.png'); }
 body.theme-os95 #interactiveFictionModal .reader-header-left::before { background-image: url('os95/icons/terminal.png'); }
+body.theme-os95 #htmlViewerModal .reader-header-left::before { background-image: url('os95/icons/globe.svg'); }
+body.theme-os95 #htmlViewerCommentBtn::before { background-image: url('os95/icons/comment.svg'); }
+body.theme-os95 #htmlViewerDownloadBtn::before { background-image: url('os95/icons/download.svg'); }
+body.theme-os95 #htmlViewerOpenTabBtn::before { background-image: url('os95/icons/globe.svg'); }
+body.theme-os95 #htmlViewerFullscreenBtn::before { background-image: url('os95/icons/fullscreen.svg'); }
 body.theme-os95 #readerDownloadBtn::before { background-image: url('os95/icons/download.svg'); }
 body.theme-os95 #readerCommentBtn::before { background-image: url('os95/icons/comment.svg'); }
 body.theme-os95 #readerOpenTabBtn::before { background-image: url('os95/icons/fullscreen.svg'); }

@@ -104,6 +104,28 @@ def sync_seed():
                 if item_id in abandoned_notes:
                     writing_dict["abandonedNote"] = abandoned_notes[item_id]
 
+            # Pour les pages HTML autonomes (catégorie Autre), embarquer le HTML dans seed_writings.json
+            # afin qu'elles fonctionnent aussi 100 % hors-ligne dans l'application locale macOS
+            pdf_url_str = str(item.get("pdf_url") or "")
+            pdf_name_str = str(item.get("pdf_name") or "")
+            is_standalone_html = (
+                item.get("category") != "fiction-interactive"
+                and (
+                    pdf_name_str.lower().endswith((".html", ".htm"))
+                    or pdf_url_str.lower().split("?")[0].endswith((".html", ".htm"))
+                )
+            )
+            if is_standalone_html and pdf_url_str:
+                try:
+                    req_html = urllib.request.Request(pdf_url_str)
+                    with urllib.request.urlopen(req_html, timeout=8) as resp_h:
+                        html_bytes = resp_h.read()
+                        if len(html_bytes) <= 4 * 1024 * 1024:
+                            writing_dict["htmlContent"] = html_bytes.decode("utf-8", errors="replace")
+                            writing_dict["htmlFileName"] = pdf_name_str or f"{item_id}.html"
+                except Exception as e_h:
+                    print(f"  ℹ️  HTML hors-ligne non récupéré pour '{writing_dict['title']}' ({e_h}).")
+
             formatted.append(writing_dict)
             
         with open(output_path, "w", encoding="utf-8") as f:

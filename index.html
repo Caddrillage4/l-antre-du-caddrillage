@@ -165,6 +165,10 @@
             <span>Fiction interactive</span>
             <span class="category-count" id="countFictionInteractive">(0)</span>
           </button>
+          <button type="button" class="category-tab" data-category="autre">
+            <span>Autre</span>
+            <span class="category-count" id="countAutre">(0)</span>
+          </button>
         </div>
       </nav>
 
@@ -237,6 +241,7 @@
                   <option value="roman">Roman</option>
                   <option value="poesie">Poésie</option>
                   <option value="fiction-interactive">Fiction interactive</option>
+                  <option value="autre">Autre</option>
                 </select>
               </div>
 
@@ -381,6 +386,7 @@
                 <option value="roman">Roman</option>
                 <option value="poesie">Poésie</option>
                 <option value="fiction-interactive">Fiction interactive</option>
+                <option value="autre">Autre (théâtre, script, page HTML...)</option>
               </select>
             </div>
 
@@ -416,7 +422,7 @@
             <div class="form-group" id="pubPdfGroup">
               <label class="form-label" id="pubPdfLabel">Document PDF de l'écrit *</label>
               <div class="pdf-upload-box" id="uploadDropZone">
-                <input type="file" id="pubPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text">
+                <input type="file" id="pubPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html">
                 <span class="upload-icon">📄</span>
                 <p class="upload-text" id="pubPdfDropText">Cliquez ou glissez-déposez le fichier PDF ici</p>
                 <p class="upload-subtext" id="pubPdfDropSubtext">Format PDF (ou .odt LibreOffice si placé dans l'Atelier en cours)</p>
@@ -1387,6 +1393,70 @@
   </div>
 
   <!-- =========================================================
+       MODALE VISIONNEUSE HTML AUTONOME (CATÉGORIE AUTRE)
+       ========================================================= -->
+  <div class="modal-backdrop interactive-fiction-backdrop" id="htmlViewerModal">
+    <div class="modal-container interactive-fiction-modal html-viewer-modal" id="htmlViewerContainer">
+      <div class="modal-header interactive-fiction-header">
+        <div class="reader-header-left">
+          <span class="interactive-header-icon classic-emoji" title="Page HTML">🌐</span>
+          <div style="min-width: 0;">
+            <h3 class="reader-doc-title" id="htmlViewerTitle">Document HTML</h3>
+            <span class="card-category-badge badge-html-doc" style="font-size: 0.68rem; padding: 2px 8px; margin-top: 2px; display: inline-block;">Autre · Page HTML</span>
+          </div>
+        </div>
+
+        <div class="reader-header-actions interactive-header-actions">
+          <button type="button" class="btn-secondary" id="htmlViewerCommentBtn" title="Laisser un mot privé à l'auteur">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Commenter</span>
+          </button>
+
+          <a id="htmlViewerDownloadBtn" class="btn-secondary" download title="Télécharger le fichier HTML">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Télécharger</span>
+          </a>
+
+          <button type="button" class="btn-secondary" id="htmlViewerOpenTabBtn" title="Ouvrir la page dans un nouvel onglet">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span>Nouvel onglet</span>
+          </button>
+
+          <button type="button" class="btn-secondary" id="htmlViewerFullscreenBtn" title="Mode plein écran">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span>Plein écran</span>
+          </button>
+
+          <button type="button" class="btn-close-modal" id="btnCloseHtmlViewerModal" aria-label="Fermer la visionneuse HTML">&times;</button>
+        </div>
+      </div>
+
+      <div class="interactive-frame-container html-viewer-frame-container" id="htmlViewerFrameContainer">
+        <div class="interactive-loader" id="htmlViewerLoader" style="display: none;">
+          <div class="spinner"></div>
+          <p id="htmlViewerLoaderText" style="margin: 0; font-size: 0.95rem; font-weight: 500;">Chargement de la page HTML...</p>
+        </div>
+        <iframe id="htmlViewerFrame" class="interactive-fiction-frame html-viewer-frame" title="Visionneuse de page HTML" allow="autoplay; fullscreen; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODALE DE MODIFICATION D'UN ÉCRIT
        ========================================================= -->
   <div class="modal-backdrop" id="editModal">
@@ -1418,6 +1488,7 @@
               <option value="roman">Roman</option>
               <option value="poesie">Poésie</option>
               <option value="fiction-interactive">Fiction interactive</option>
+              <option value="autre">Autre (théâtre, script, page HTML...)</option>
             </select>
           </div>
 
@@ -1455,7 +1526,7 @@
               PDF actuel conservé : document.pdf
             </p>
             <div class="pdf-upload-box" id="editUploadDropZone">
-              <input type="file" id="editPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text">
+              <input type="file" id="editPdfFile" accept="application/pdf,.odt,application/vnd.oasis.opendocument.text,.html,.htm,text/html">
               <span class="upload-icon">📄</span>
               <p class="upload-text" id="editPdfDropText">Sélectionner un nouveau PDF (ou .odt si dans l'Atelier)</p>
               <p class="upload-subtext">Laissez vide pour conserver le fichier actuel</p>

@@ -6219,6 +6219,20 @@ body.theme-halloween .pdfjs-reader-viewport {
   font-weight: 600;
 }
 
+.html-viewer-frame-container {
+  background: #ffffff;
+}
+
+.html-viewer-frame {
+  background: #ffffff;
+}
+
+.badge-html-doc {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0284c7;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+}
+
 .btn-sm-publish-workshop {
   background: rgba(16, 185, 129, 0.14) !important;
   color: #059669 !important;
