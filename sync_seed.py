@@ -84,9 +84,10 @@ def sync_seed():
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode())
             
-        # Récupération de la configuration pour les releases, les jets, l'atelier et les projets abandonnés
+        # Récupération de la configuration pour les releases, les jets, les notes d'intention, l'atelier et les projets abandonnés
         interactive_releases = {}
         writing_drafts = {}
+        writing_intent_notes = {}
         workshop_ids = set()
         abandoned_ids = set()
         abandoned_notes = {}
@@ -100,6 +101,7 @@ def sync_seed():
                 settings_data = json.loads(resp_s.read().decode())
                 interactive_releases = settings_data.get("interactiveReleases", {})
                 writing_drafts = settings_data.get("writingDrafts", {})
+                writing_intent_notes = settings_data.get("writingIntentNotes") or {}
                 workshop_ids = set(str(x) for x in (settings_data.get("workshopWritingIds") or []))
                 abandoned_ids = set(str(x) for x in (settings_data.get("abandonedWritingIds") or []))
                 abandoned_notes = settings_data.get("abandonedNotes") or {}
@@ -110,6 +112,7 @@ def sync_seed():
                         local_settings = json.load(f_s)
                         interactive_releases = local_settings.get("interactiveReleases", {})
                         writing_drafts = local_settings.get("writingDrafts", {})
+                        writing_intent_notes = local_settings.get("writingIntentNotes") or {}
                         workshop_ids = set(str(x) for x in (local_settings.get("workshopWritingIds") or []))
                         abandoned_ids = set(str(x) for x in (local_settings.get("abandonedWritingIds") or []))
                         abandoned_notes = local_settings.get("abandonedNotes") or {}
@@ -193,6 +196,17 @@ def sync_seed():
                             d_copy["localFilePath"] = d_local
                     drafts_enriched.append(d_copy)
                 writing_dict["drafts"] = drafts_enriched
+
+            # Téléchargement de la Note d'intention (.pdf ou .odt) si présente
+            if item_id in writing_intent_notes and isinstance(writing_intent_notes[item_id], dict):
+                note_copy = dict(writing_intent_notes[item_id])
+                note_url = str(note_copy.get("url") or "")
+                note_name = str(note_copy.get("fileName") or "note_intention.pdf")
+                if note_url:
+                    note_local = download_offline_doc(note_url, item_id, "intent", note_name, offline_docs_dir, dl_stats)
+                    if note_local:
+                        note_copy["localFilePath"] = note_local
+                writing_dict["intentNote"] = note_copy
 
             formatted.append(writing_dict)
             

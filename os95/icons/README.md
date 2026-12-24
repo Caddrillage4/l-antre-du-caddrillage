@@ -37,3 +37,4 @@ Pour remplacer une icône provisoire par la tienne faite main, il te suffit de r
 - `odt.svg` — Document texte bleu (fichiers LibreOffice `.odt`)
 - `abandoned.svg` — Boîte d'archives privée (bouton Projets abandonnés)
 - `autre.svg` — Onglet de catégorie « Autre » (théâtre, script, page HTML, formats divers)
+- `link.svg` — Bouton discret « Lien » au survol des cartes (copier le lien direct)

@@ -77,6 +77,7 @@ let selectedSearchTags = new Set();
 
 let adminSearchQuery = '';
 let adminShowPoetry = true;
+let adminStatusFilter = 'all';
 
 // =========================================================
 // 2. MOTEUR DE PERSISTANCE (SUPABASE EN LIGNE + INDEXEDDB LOCAL)
@@ -815,16 +816,23 @@ async function resolveDocumentBlob(writing, draft = null) {
   let localPath = (draft && draft.localFilePath) || (!draft && (writing.localFilePath || writing.localZipPath)) || '';
   if (!localPath && writing.id) {
     const seedMap = await getSeedWritingsMap();
-    const seedItem = seedMap.get(String(writing.id));
-    if (seedItem) {
-      if (draft && Array.isArray(seedItem.drafts)) {
-        const matchedDraft = seedItem.drafts.find(sd =>
-          (draft.id && sd.id === draft.id) || (draft.pdfUrl && sd.pdfUrl === draft.pdfUrl)
-        );
-        if (matchedDraft && matchedDraft.localFilePath) localPath = matchedDraft.localFilePath;
+    if (writing._isIntentNoteVirtual && writing._parentWritingId) {
+      const parentSeed = seedMap.get(String(writing._parentWritingId));
+      if (parentSeed && parentSeed.intentNote && parentSeed.intentNote.localFilePath) {
+        localPath = parentSeed.intentNote.localFilePath;
       }
-      if (!localPath && (!draft || !draft.pdfUrl || draft.pdfUrl === seedItem.pdfUrl)) {
-        localPath = seedItem.localFilePath || seedItem.localZipPath || '';
+    } else {
+      const seedItem = seedMap.get(String(writing.id));
+      if (seedItem) {
+        if (draft && Array.isArray(seedItem.drafts)) {
+          const matchedDraft = seedItem.drafts.find(sd =>
+            (draft.id && sd.id === draft.id) || (draft.pdfUrl && sd.pdfUrl === draft.pdfUrl)
+          );
+          if (matchedDraft && matchedDraft.localFilePath) localPath = matchedDraft.localFilePath;
+        }
+        if (!localPath && (!draft || !draft.pdfUrl || draft.pdfUrl === seedItem.pdfUrl)) {
+          localPath = seedItem.localFilePath || seedItem.localZipPath || '';
+        }
       }
     }
   }
@@ -915,6 +923,12 @@ async function syncAllDocumentsToLocalCache(writingsList = null) {
           }
           enqueue(d.pdfUrl, w.id, dLocal, false);
         }
+      }
+      // Mettre aussi en cache hors-ligne la Note d'intention éventuelle (.pdf ou .odt)
+      const intentNote = (typeof getWritingIntentNote === 'function') ? getWritingIntentNote(w) : null;
+      if (intentNote && intentNote.url) {
+        const intentLocal = intentNote.localFilePath || (seedItem && seedItem.intentNote && seedItem.intentNote.localFilePath) || '';
+        enqueue(intentNote.url, `${w.id}_intent`, intentLocal, false);
       }
     }
 
@@ -3532,10 +3546,39 @@ async function refreshShowcase() {
             });
           }
         });
+
+        // Sous-onglets Jets / Note d'intention à l'intérieur du tiroir
+        draftsDrawer.querySelectorAll('.drafts-drawer-tab').forEach(tabBtn => {
+          tabBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const targetTab = tabBtn.getAttribute('data-drawer-tab');
+            draftsDrawer.querySelectorAll('.drafts-drawer-tab').forEach(b => b.classList.toggle('active', b === tabBtn));
+            draftsDrawer.querySelectorAll('.drafts-drawer-panel').forEach(p => {
+              p.classList.toggle('active', p.getAttribute('data-drawer-panel') === targetTab);
+            });
+          });
+        });
+
+        const intentReadBtn = document.getElementById(`btn-intent-read-${w.id}`);
+        const intentDlBtn = document.getElementById(`btn-intent-dl-${w.id}`);
+        if (intentReadBtn) {
+          intentReadBtn.addEventListener('click', () => openIntentNoteReader(w));
+        }
+        if (intentDlBtn) {
+          intentDlBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            downloadIntentNote(w);
+          });
+        }
       }
       if (commentBtn) {
         commentBtn.addEventListener('click', () => openCommentModal(w.id, w.title));
       }
+
+      // Bouton Lien au survol PC + appui long 2s sur mobile
+      const cardEl = document.getElementById(`card-${w.id}`);
+      if (cardEl) bindCardShareInteractions(cardEl, w);
     });
 
     // Si le thème Matrix est actif, observer les nouvelles cartes pour l'effet cascade
@@ -3875,7 +3918,340 @@ window.togglePoetryExpand = function(id) {
 
 const INTERACTIVE_RELEASES_STORAGE_KEY = 'caddrillage_interactive_releases';
 const WRITING_DRAFTS_STORAGE_KEY = 'caddrillage_writing_drafts';
+const WRITING_INTENT_NOTES_STORAGE_KEY = 'caddrillage_writing_intent_notes';
 const WORKSHOP_WRITINGS_STORAGE_KEY = 'caddrillage_workshop_writings';
+
+function getAllWritingIntentNotes() {
+  try {
+    const raw = localStorage.getItem(WRITING_INTENT_NOTES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveAllWritingIntentNotes(notesMap) {
+  try {
+    localStorage.setItem(WRITING_INTENT_NOTES_STORAGE_KEY, JSON.stringify(notesMap || {}));
+  } catch (e) {}
+}
+
+function getWritingIntentNote(writingIdOrObj) {
+  if (!writingIdOrObj) return null;
+  const id = typeof writingIdOrObj === 'object' ? String(writingIdOrObj.id || '') : String(writingIdOrObj);
+  const localMap = getAllWritingIntentNotes();
+  const fromLocal = id ? localMap[id] : null;
+  const fromObj = (typeof writingIdOrObj === 'object' && writingIdOrObj.intentNote) ? writingIdOrObj.intentNote : null;
+  const merged = fromLocal || fromObj || null;
+  if (!merged || (!merged.url && !merged.localFilePath && !merged.blob && !merged.hasLocalCache)) return null;
+  return {
+    url: merged.url || '',
+    fileName: merged.fileName || 'note_intention.pdf',
+    fileSize: merged.fileSize || '',
+    localFilePath: merged.localFilePath || (fromObj && fromObj.localFilePath) || '',
+    hasLocalCache: Boolean(merged.hasLocalCache),
+    updatedAt: merged.updatedAt || 0,
+    blob: merged.blob || null
+  };
+}
+
+function setWritingIntentNote(writingId, noteObj) {
+  if (!writingId) return;
+  const strId = String(writingId);
+  const current = getAllWritingIntentNotes();
+  if (noteObj && (noteObj.url || noteObj.localFilePath || noteObj.hasLocalCache)) {
+    current[strId] = {
+      url: noteObj.url || '',
+      fileName: noteObj.fileName || 'note_intention.pdf',
+      fileSize: noteObj.fileSize || '',
+      localFilePath: noteObj.localFilePath || '',
+      hasLocalCache: Boolean(noteObj.hasLocalCache),
+      updatedAt: noteObj.updatedAt || Date.now()
+    };
+  } else {
+    delete current[strId];
+  }
+  saveAllWritingIntentNotes(current);
+}
+
+async function uploadAndStoreIntentNote(writingId, file) {
+  if (!writingId || !file) return null;
+  let uploadedUrl = '';
+  if (navigator.onLine && supabaseClient) {
+    try {
+      const up = await uploadPdfToSupabase(file, `${writingId}_note_intention`);
+      uploadedUrl = (up && up.publicUrl) ? up.publicUrl : '';
+    } catch (e) {
+      console.warn("Erreur upload note d'intention Supabase:", e);
+    }
+  }
+  try {
+    if (uploadedUrl) {
+      await dbSaveCachedFile(uploadedUrl, file, { writingId: `${writingId}_intent` });
+    }
+    await dbSaveCachedFile(`id:${writingId}_intent`, file, { writingId: `${writingId}_intent` });
+  } catch (e) {}
+
+  const noteMeta = {
+    url: uploadedUrl,
+    fileName: file.name || 'note_intention.pdf',
+    fileSize: formatFileSize(file.size),
+    hasLocalCache: true,
+    updatedAt: Date.now()
+  };
+  setWritingIntentNote(writingId, noteMeta);
+  return noteMeta;
+}
+
+function buildIntentNoteVirtualDoc(writing) {
+  const note = getWritingIntentNote(writing);
+  if (!note) return null;
+  return {
+    id: `${writing.id}_intent`,
+    _parentWritingId: String(writing.id),
+    title: `${writing.title} — Note d'intention`,
+    category: writing.category,
+    pdfUrl: note.url || '',
+    pdfFileName: note.fileName || 'note_intention.pdf',
+    pdfFileSize: note.fileSize || '',
+    pdfBlob: note.blob || null,
+    localFilePath: note.localFilePath || '',
+    _isIntentNoteVirtual: true
+  };
+}
+
+function openIntentNoteReader(writing) {
+  const vdoc = buildIntentNoteVirtualDoc(writing);
+  if (!vdoc) {
+    showToast("Aucune note d'intention disponible pour cet écrit.");
+    return;
+  }
+  openPdfReader(vdoc, null);
+}
+
+function downloadIntentNote(writing) {
+  const vdoc = buildIntentNoteVirtualDoc(writing);
+  if (!vdoc) {
+    showToast("Aucune note d'intention à télécharger.");
+    return;
+  }
+  downloadPdfFile(vdoc, null);
+}
+
+// =========================================================
+// PARTAGE DIRECT PAR LIEN (?ecrit=<id>) — HOVER PC & APPUI LONG 2s MOBILE
+// =========================================================
+const PUBLIC_SITE_BASE_URL = 'https://caddrillage4.github.io/l-antre-du-caddrillage/';
+let pendingShareLinkTarget = null;
+let initialDeepLinkHandled = false;
+
+function buildWritingShareUrl(writingId) {
+  const id = encodeURIComponent(String(writingId));
+  const host = (window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+  const proto = (window.location && window.location.protocol) ? window.location.protocol.toLowerCase() : '';
+  if (proto === 'file:' || host === '127.0.0.1' || host === 'localhost' || !host) {
+    return `${PUBLIC_SITE_BASE_URL}?ecrit=${id}`;
+  }
+  return `${window.location.origin}${window.location.pathname}?ecrit=${id}`;
+}
+
+async function copyWritingShareLink(writingId, title = '') {
+  const url = buildWritingShareUrl(writingId);
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch (e) {}
+  }
+  if (!copied) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+  if (copied) {
+    showToast(title ? `Lien vers « ${title} » copié !` : 'Lien direct copié dans le presse-papiers !', '🔗');
+  } else {
+    showToast(`Lien : ${url}`, '🔗');
+  }
+}
+
+function openShareLinkModal(writingId, title) {
+  const modal = document.getElementById('shareLinkModal');
+  const textEl = document.getElementById('shareLinkModalText');
+  const previewEl = document.getElementById('shareLinkUrlPreview');
+  if (!modal) {
+    copyWritingShareLink(writingId, title);
+    return;
+  }
+  const url = buildWritingShareUrl(writingId);
+  pendingShareLinkTarget = { id: String(writingId), title: title || 'cet écrit', url };
+  if (textEl) textEl.textContent = `Souhaitez-vous copier le lien direct vers « ${title || 'cet écrit'} » ?`;
+  if (previewEl) previewEl.textContent = url;
+  modal.classList.add('active');
+}
+
+function closeShareLinkModal() {
+  const modal = document.getElementById('shareLinkModal');
+  if (modal) modal.classList.remove('active');
+  pendingShareLinkTarget = null;
+}
+
+function initShareLinkModal() {
+  const modal = document.getElementById('shareLinkModal');
+  const btnClose = document.getElementById('btnCloseShareLinkModal');
+  const btnCancel = document.getElementById('btnCancelShareLinkModal');
+  const btnConfirm = document.getElementById('btnConfirmCopyShareLink');
+
+  if (btnClose) btnClose.addEventListener('click', closeShareLinkModal);
+  if (btnCancel) btnCancel.addEventListener('click', closeShareLinkModal);
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target.id === 'shareLinkModal') closeShareLinkModal();
+    });
+  }
+  if (btnConfirm) {
+    btnConfirm.addEventListener('click', async () => {
+      if (pendingShareLinkTarget) {
+        const { id, title } = pendingShareLinkTarget;
+        closeShareLinkModal();
+        await copyWritingShareLink(id, title);
+      }
+    });
+  }
+}
+
+function bindCardShareInteractions(cardEl, writing) {
+  if (!cardEl || !writing) return;
+  if (typeof isWritingAbandoned === 'function' && isWritingAbandoned(writing)) return;
+
+  // 1. Bouton PC discret (apparaît uniquement au survol de la carte)
+  const shareBtn = document.getElementById(`btn-share-${writing.id}`);
+  if (shareBtn) {
+    shareBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      copyWritingShareLink(writing.id, writing.title);
+    });
+  }
+
+  // 2. Appui long de 2 secondes sur mobile pour proposer de copier le lien de l'écrit
+  let pressTimer = null;
+  let startX = 0;
+  let startY = 0;
+
+  const cancelPress = () => {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+  };
+
+  cardEl.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) {
+      cancelPress();
+      return;
+    }
+    if (e.target && e.target.closest('button, a, input, select, textarea')) {
+      cancelPress();
+      return;
+    }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    cancelPress();
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (err) {}
+      }
+      openShareLinkModal(writing.id, writing.title);
+    }, 2000);
+  }, { passive: true });
+
+  cardEl.addEventListener('touchmove', (e) => {
+    if (!pressTimer || !e.touches || e.touches.length !== 1) return;
+    const dx = Math.abs(e.touches[0].clientX - startX);
+    const dy = Math.abs(e.touches[0].clientY - startY);
+    if (dx > 12 || dy > 12) cancelPress();
+  }, { passive: true });
+
+  cardEl.addEventListener('touchend', cancelPress, { passive: true });
+  cardEl.addEventListener('touchcancel', cancelPress, { passive: true });
+}
+
+async function handleInitialDeepLink() {
+  if (initialDeepLinkHandled) return;
+  const params = new URLSearchParams(window.location.search);
+  const targetId = params.get('ecrit');
+  if (!targetId) {
+    initialDeepLinkHandled = true;
+    return;
+  }
+
+  try {
+    const allWritings = await dbGetAllWritings();
+    const writing = (allWritings || []).find(w => String(w.id) === String(targetId));
+    if (!writing) return;
+
+    // Confidentialité : ne jamais ouvrir un Projet abandonné via lien si l'auteur n'est pas connecté
+    const isAuth = localStorage.getItem('caddrillage_logged_in') === 'true';
+    if (isWritingAbandoned(writing) && !isAuth) {
+      initialDeepLinkHandled = true;
+      return;
+    }
+
+    initialDeepLinkHandled = true;
+
+    if (isWritingAbandoned(writing)) {
+      switchToAbandoned();
+    } else if (isWritingInWorkshop(writing)) {
+      switchToWorkshop();
+    } else {
+      const neededCat = writing.category === 'poesie' ? 'poesie' : 'all';
+      if (currentFilterCategory !== neededCat) {
+        currentFilterCategory = neededCat;
+        document.querySelectorAll('.category-tab').forEach(tab => {
+          tab.classList.toggle('active', tab.getAttribute('data-category') === neededCat);
+        });
+        await refreshShowcase();
+      }
+    }
+
+    setTimeout(() => {
+      const cardEl = document.getElementById(`card-${writing.id}`);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.add('deep-link-highlight');
+        setTimeout(() => cardEl.classList.remove('deep-link-highlight'), 3600);
+      }
+      if (writing.category === 'poesie') {
+        const container = document.getElementById(`poetry-container-${writing.id}`);
+        if (container && !container.classList.contains('expanded') && typeof window.togglePoetryExpand === 'function') {
+          window.togglePoetryExpand(writing.id);
+        }
+      } else if (writing.category === 'fiction-interactive') {
+        openInteractiveFictionModal(writing);
+      } else {
+        const latestDraft = (!isWritingInWorkshop(writing) && !isWritingAbandoned(writing) && isProseDraftEligible(writing))
+          ? getLatestWritingDraft(writing)
+          : null;
+        openPdfReader(writing, latestDraft);
+      }
+    }, 260);
+  } catch (err) {
+    console.warn('Erreur traitement lien direct ?ecrit=:', err);
+  }
+}
 const ABANDONED_WRITINGS_STORAGE_KEY = 'caddrillage_abandoned_writings';
 const ABANDONED_NOTES_STORAGE_KEY = 'caddrillage_abandoned_notes';
 
@@ -4264,6 +4640,8 @@ async function refreshWorkshopView() {
       if (commentBtn) {
         commentBtn.addEventListener('click', () => openCommentModal(w.id, w.title));
       }
+      const wsCardEl = document.getElementById(`card-${w.id}`);
+      if (wsCardEl) bindCardShareInteractions(wsCardEl, w);
     });
   } catch (err) {
     console.error('Erreur chargement Atelier:', err);
@@ -4343,7 +4721,7 @@ async function refreshAbandonedView() {
 }
 
 function isProseDraftEligible(writing) {
-  if (!writing) return false;
+  if (!writing || writing._isIntentNoteVirtual) return false;
   if (writing.category === 'poesie' || writing.category === 'fiction-interactive') return false;
   if (isWebDocument(writing) || isOdtDocument(writing)) return false;
   return true;
@@ -4501,6 +4879,7 @@ function renderWritingCard(writing, options = {}) {
   const isOdt = isOdtDocument(writing);
   const isHtmlZip = isHtmlSiteZipDocument(writing);
   const isHtml = isHtmlDocument(writing) || isHtmlZip;
+  const intentNote = (typeof getWritingIntentNote === 'function') ? getWritingIntentNote(writing) : null;
   const categoryLabel = CATEGORIES_LABELS[writing.category] || writing.category;
   const isFav = (typeof isWritingFavorite === 'function') ? isWritingFavorite(writing.id) : false;
   const favBadgeText = (isFav && typeof getWritingFavoriteBadgeText === 'function')
@@ -4510,6 +4889,16 @@ function renderWritingCard(writing, options = {}) {
   const formattedDate = (writing.displayDate && String(writing.displayDate).trim())
     ? escapeHtml(String(writing.displayDate).trim())
     : formatDisplayDate(writing.createdAt);
+
+  const shareHoverBtnHtml = !isAbandonedContext
+    ? `<button type="button" class="btn-card-share-link" id="btn-share-${writing.id}" title="Copier le lien direct vers cet écrit" aria-label="Copier le lien direct">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+         </svg>
+         <span>Lien</span>
+       </button>`
+    : '';
 
   if (isPoetry) {
     const poemContent = (writing.poetryText || writing.summary || '').trim();
@@ -4523,7 +4912,10 @@ function renderWritingCard(writing, options = {}) {
             <span class="card-category-badge">${escapeHtml(categoryLabel)}</span>
             ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
           </div>
-          <span class="card-date">${formattedDate}</span>
+          <div class="card-top-right">
+            ${shareHoverBtnHtml}
+            <span class="card-date">${formattedDate}</span>
+          </div>
         </div>
 
         <h3 class="poetry-title">${escapeHtml(writing.title)}</h3>
@@ -4595,7 +4987,10 @@ function renderWritingCard(writing, options = {}) {
             <span class="card-category-badge badge-interactive"><span class="classic-emoji">🧭 </span>${escapeHtml(categoryLabel)}</span>
             ${isFav ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
           </div>
-          <span class="card-date">${formattedDate}</span>
+          <div class="card-top-right">
+            ${shareHoverBtnHtml}
+            <span class="card-date">${formattedDate}</span>
+          </div>
         </div>
         <h3 class="card-title">${escapeHtml(writing.title)}</h3>
 
@@ -4754,6 +5149,26 @@ function renderWritingCard(writing, options = {}) {
     `;
   }).join('');
 
+  const intentNoteExt = intentNote && String(intentNote.fileName || intentNote.url || '').toLowerCase().split('?')[0].endsWith('.odt') ? 'ODT' : 'PDF';
+  const intentNotePanelHtml = intentNote
+    ? `
+      <div class="intent-note-card">
+        <div class="intent-note-meta">
+          <span class="intent-note-title">Note d'intention (${intentNoteExt})</span>
+          <span class="intent-note-sub">${escapeHtml(intentNote.fileName || `note_intention.${intentNoteExt.toLowerCase()}`)}${intentNote.fileSize ? ` · ${escapeHtml(intentNote.fileSize)}` : ''}</span>
+        </div>
+        <div class="draft-row-actions">
+          <button type="button" class="btn-secondary btn-draft-action" id="btn-intent-read-${writing.id}" title="Lire la note d'intention en ligne">
+            Lire
+          </button>
+          <button type="button" class="btn-secondary btn-draft-action" id="btn-intent-dl-${writing.id}" title="Télécharger la note d'intention (${intentNoteExt})">
+            ${intentNoteExt}
+          </button>
+        </div>
+      </div>
+    `
+    : `<div class="intent-note-empty">Aucune note d'intention ajoutée pour cet écrit pour le moment.</div>`;
+
   return `
     <article class="writing-card ${isFav && !isNonPublicContext ? 'is-favorite-card' : ''} ${isWorkshopContext ? 'workshop-card' : ''} ${isAbandonedContext ? 'abandoned-card' : ''}" id="card-${writing.id}">
       <div class="card-top">
@@ -4764,7 +5179,10 @@ function renderWritingCard(writing, options = {}) {
           ${isAbandonedContext ? `<span class="badge-abandoned-private">Abandonné (Privé)${isOdt ? ' · .odt' : (isHtmlZip ? ' · .zip' : (isHtml ? ' · .html' : ''))}</span>` : ''}
           ${isFav && !isNonPublicContext ? `<span class="writing-badge-favorite"><span class="classic-emoji">⭐ </span>${escapeHtml(favBadgeText)}</span>` : ''}
         </div>
-        <span class="card-date">${proseCardDate}</span>
+        <div class="card-top-right">
+          ${shareHoverBtnHtml}
+          <span class="card-date">${proseCardDate}</span>
+        </div>
       </div>
       <h3 class="card-title">${escapeHtml(writing.title)}</h3>
       
@@ -4798,13 +5216,13 @@ function renderWritingCard(writing, options = {}) {
           Télécharger (${docFormatLabel})
         </button>
         ${showDraftsUi ? `
-        <button type="button" class="btn-secondary btn-drafts-toggle" id="btn-drafts-toggle-${writing.id}" title="Consulter les différents jets / versions de cet écrit">
+        <button type="button" class="btn-secondary btn-drafts-toggle" id="btn-drafts-toggle-${writing.id}" title="Consulter les jets et la note d'intention de cet écrit">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
             <polyline points="2 17 12 22 22 17"></polyline>
             <polyline points="2 12 12 17 22 12"></polyline>
           </svg>
-          Jets (${drafts.length})
+          Jets (${drafts.length})${intentNote ? ' · Note' : ''}
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 2px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         ` : ''}
@@ -4820,11 +5238,22 @@ function renderWritingCard(writing, options = {}) {
 
       ${showDraftsUi ? `
       <div class="card-drafts-drawer" id="drafts-drawer-${writing.id}">
-        <div class="card-drafts-header">
-          <span class="card-drafts-title">Jets disponibles (${drafts.length}) — par ordre chronologique :</span>
+        <div class="drafts-drawer-tabs" role="tablist">
+          <button type="button" class="drafts-drawer-tab active" data-drawer-tab="jets" role="tab">
+            Jets (${drafts.length})
+          </button>
+          <button type="button" class="drafts-drawer-tab" data-drawer-tab="intent" role="tab">
+            ${intentNote ? `<span class="intent-note-dot" aria-hidden="true"></span>` : ''}
+            Note d'intention
+          </button>
         </div>
-        <div class="card-drafts-list">
-          ${draftsListHtml}
+        <div class="drafts-drawer-panel active" data-drawer-panel="jets">
+          <div class="card-drafts-list">
+            ${draftsListHtml}
+          </div>
+        </div>
+        <div class="drafts-drawer-panel" data-drawer-panel="intent">
+          ${intentNotePanelHtml}
         </div>
       </div>
       ` : ''}
@@ -5747,9 +6176,10 @@ function openPdfReader(writing, targetDraft = null) {
     pdfReaderState.odtObjectUrls = [];
   }
 
-  const isInWorkshop = isWritingInWorkshop(writing);
-  const isAbandoned = (typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false;
-  const allDrafts = (!isInWorkshop && !isAbandoned && isProseDraftEligible(writing)) ? getWritingDrafts(writing) : [];
+  const isIntentNoteDoc = Boolean(writing && writing._isIntentNoteVirtual);
+  const isInWorkshop = !isIntentNoteDoc && isWritingInWorkshop(writing);
+  const isAbandoned = !isIntentNoteDoc && ((typeof isWritingAbandoned === 'function') ? isWritingAbandoned(writing) : false);
+  const allDrafts = (!isIntentNoteDoc && !isInWorkshop && !isAbandoned && isProseDraftEligible(writing)) ? getWritingDrafts(writing) : [];
   let activeDraft = targetDraft;
   if (!activeDraft && allDrafts.length > 0) {
     activeDraft = allDrafts[allDrafts.length - 1]; // Toujours le jet le plus récent par défaut
@@ -7727,6 +8157,30 @@ function initPublishForm() {
     });
   }
 
+  const pubIntentNoteFile = document.getElementById('pubIntentNoteFile');
+  const btnClearPubIntentNote = document.getElementById('btnClearPubIntentNote');
+  if (pubIntentNoteFile && btnClearPubIntentNote) {
+    pubIntentNoteFile.addEventListener('change', () => {
+      const f = pubIntentNoteFile.files && pubIntentNoteFile.files[0];
+      if (f) {
+        const low = (f.name || '').toLowerCase();
+        if (!low.endsWith('.pdf') && !low.endsWith('.odt')) {
+          showToast("La note d'intention doit être au format .pdf ou .odt.", '⚠️');
+          pubIntentNoteFile.value = '';
+          btnClearPubIntentNote.style.display = 'none';
+          return;
+        }
+        btnClearPubIntentNote.style.display = 'inline-flex';
+      } else {
+        btnClearPubIntentNote.style.display = 'none';
+      }
+    });
+    btnClearPubIntentNote.addEventListener('click', () => {
+      pubIntentNoteFile.value = '';
+      btnClearPubIntentNote.style.display = 'none';
+    });
+  }
+
   const pubIsWorkshopInput = document.getElementById('pubIsWorkshop');
   const pubIsAbandonedInput = document.getElementById('pubIsAbandoned');
   const pubAbandonedNoteGroup = document.getElementById('pubAbandonedNoteGroup');
@@ -8408,7 +8862,15 @@ function initPublishForm() {
         await syncSiteSettingsToCloud(false);
       }
 
+      // Si une note d'intention (.pdf ou .odt) a été jointe dès la publication
+      if (pubIntentNoteFile && pubIntentNoteFile.files && pubIntentNoteFile.files[0]) {
+        await uploadAndStoreIntentNote(writingId, pubIntentNoteFile.files[0]);
+        await syncSiteSettingsToCloud(false);
+      }
+
       form.reset();
+      if (pubIntentNoteFile) pubIntentNoteFile.value = '';
+      if (btnClearPubIntentNote) btnClearPubIntentNote.style.display = 'none';
       if (pubIsFavorite) pubIsFavorite.checked = false;
       if (pubFavText) pubFavText.value = '';
       if (pubFavGroup) pubFavGroup.style.display = 'none';
@@ -8513,6 +8975,16 @@ function initSearchAdmin() {
       refreshAdminWritings();
     });
   }
+
+  const statusFilterBtns = document.querySelectorAll('#adminStatusFilterBar .admin-status-filter-btn');
+  statusFilterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetStatus = btn.getAttribute('data-status-filter') || 'all';
+      adminStatusFilter = targetStatus;
+      statusFilterBtns.forEach(b => b.classList.toggle('active', b === btn));
+      refreshAdminWritings();
+    });
+  });
 }
 
 // =========================================================
@@ -8528,6 +9000,15 @@ async function refreshAdminWritings() {
     // Filtre pour afficher ou masquer la poésie
     if (!adminShowPoetry) {
       writings = writings.filter(w => w.category !== 'poesie');
+    }
+
+    // Filtre rapide par statut (Tous / Vitrine / Atelier / Abandonnés)
+    if (adminStatusFilter === 'vitrine') {
+      writings = writings.filter(w => !isWritingInWorkshop(w) && !isWritingAbandoned(w));
+    } else if (adminStatusFilter === 'workshop') {
+      writings = writings.filter(w => isWritingInWorkshop(w) && !isWritingAbandoned(w));
+    } else if (adminStatusFilter === 'abandoned') {
+      writings = writings.filter(w => isWritingAbandoned(w));
     }
 
     // Filtre texte / mot-clé
@@ -8600,6 +9081,7 @@ async function refreshAdminWritings() {
             ${abandonedNote ? `<div class="abandoned-note-box" style="margin:6px 0;"><strong>Note d'abandon :</strong> ${escapeHtml(abandonedNote)}</div>` : ''}
             <div class="item-pdf-meta">
               <span>${isHtml ? '🌐' : (isOdt ? '📝' : '📄')} ${escapeHtml(w.pdfFileName || (isHtml ? 'page.html' : (isOdt ? 'brouillon.odt' : 'document.pdf')))} (${w.pdfFileSize || 'N/A'})</span>
+              ${getWritingIntentNote(w) ? `<span title="Note d'intention jointe">• Note d'intention</span>` : ''}
               ${(w.tags && w.tags.length > 0) ? `<span>• Tags : ${w.tags.map(t => `#${escapeHtml(t)}`).join(', ')}</span>` : ''}
             </div>
             <div class="item-stats-meta">
@@ -8891,8 +9373,36 @@ function initAdminExport() {
               writingSubFolder.file(`${jetFileName}.html`, w.htmlContent);
             }
           }
+
+          // Note d'intention (.pdf ou .odt) dans le dossier de l'écrit aux côtés des jets
+          const intentNote = getWritingIntentNote(w);
+          if (intentNote) {
+            const intentExt = String(intentNote.fileName || intentNote.url || '').toLowerCase().split('?')[0].endsWith('.odt') ? 'odt' : 'pdf';
+            summaryContent += `  Note d'intention : ${intentNote.fileName || `Note d'intention.${intentExt}`}\n`;
+            try {
+              const intentBlob = await resolveDocumentBlob(buildIntentNoteVirtualDoc(w), null);
+              if (intentBlob instanceof Blob) {
+                const intentBuf = await intentBlob.arrayBuffer();
+                writingSubFolder.file(`${uniqueName} — Note d'intention.${intentExt}`, intentBuf);
+              }
+            } catch (intentErr) {
+              console.warn("Erreur export note d'intention:", w.title, intentErr);
+            }
+          }
           summaryContent += `\n`;
         } else if (w.category === 'poesie') {
+          const intentNote = getWritingIntentNote(w);
+          if (intentNote) {
+            const intentExt = String(intentNote.fileName || intentNote.url || '').toLowerCase().split('?')[0].endsWith('.odt') ? 'odt' : 'pdf';
+            summaryContent += `  Note d'intention : ${intentNote.fileName || `Note d'intention.${intentExt}`}\n`;
+            try {
+              const intentBlob = await resolveDocumentBlob(buildIntentNoteVirtualDoc(w), null);
+              if (intentBlob instanceof Blob) {
+                const intentBuf = await intentBlob.arrayBuffer();
+                targetFolder.file(`${uniqueName} — Note d'intention.${intentExt}`, intentBuf);
+              }
+            } catch (intentErr) {}
+          }
           summaryContent += `\n`;
           // Poésie : PDF/ODT + texte .txt dans Poésies/ (ou En cours/)
           const poemExt = (typeof isOdtDocument === 'function' && isOdtDocument(w)) ? 'odt' : 'pdf';
@@ -8916,6 +9426,10 @@ function initAdminExport() {
             targetFolder.file(`${uniqueName}.txt`, poemFileContent);
           }
         } else if (w.category === 'fiction-interactive') {
+          const intentNote = getWritingIntentNote(w);
+          if (intentNote) {
+            summaryContent += `  Note d'intention : ${intentNote.fileName || "Note d'intention.pdf"}\n`;
+          }
           summaryContent += `\n`;
           // Fiction interactive : sous-dossier dédié avec son archive .zip / .html et source .twee
           const interactiveSubFolder = targetFolder.folder(uniqueName);
@@ -8943,6 +9457,17 @@ function initAdminExport() {
 
           if (w.tweeContent) {
             interactiveSubFolder.file(`${uniqueName}.twee`, w.tweeContent);
+          }
+
+          if (intentNote) {
+            const intentExt = String(intentNote.fileName || intentNote.url || '').toLowerCase().split('?')[0].endsWith('.odt') ? 'odt' : 'pdf';
+            try {
+              const intentBlob = await resolveDocumentBlob(buildIntentNoteVirtualDoc(w), null);
+              if (intentBlob instanceof Blob) {
+                const intentBuf = await intentBlob.arrayBuffer();
+                interactiveSubFolder.file(`${uniqueName} — Note d'intention.${intentExt}`, intentBuf);
+              }
+            } catch (intentErr) {}
           }
         }
       }
@@ -9163,6 +9688,25 @@ window.openEditModal = async function(id) {
       if (draftsManagerBox) draftsManagerBox.style.display = 'none';
     }
 
+    // Préremplissage de la note d'intention (.pdf ou .odt)
+    window.pendingRemoveEditIntentNote = false;
+    const currentIntentNote = getWritingIntentNote(writing);
+    const editCurrentIntentNoteRow = document.getElementById('editCurrentIntentNoteRow');
+    const editCurrentIntentNoteInfo = document.getElementById('editCurrentIntentNoteInfo');
+    const editIntentNoteFile = document.getElementById('editIntentNoteFile');
+    const btnCancelEditIntentNote = document.getElementById('btnCancelEditIntentNote');
+    if (editIntentNoteFile) editIntentNoteFile.value = '';
+    if (btnCancelEditIntentNote) btnCancelEditIntentNote.style.display = 'none';
+    if (editCurrentIntentNoteRow && editCurrentIntentNoteInfo) {
+      if (currentIntentNote) {
+        editCurrentIntentNoteRow.style.display = 'flex';
+        editCurrentIntentNoteInfo.textContent = `Note actuelle : ${currentIntentNote.fileName || 'note_intention.pdf'}${currentIntentNote.fileSize ? ` (${currentIntentNote.fileSize})` : ''}`;
+      } else {
+        editCurrentIntentNoteRow.style.display = 'none';
+        editCurrentIntentNoteInfo.textContent = '';
+      }
+    }
+
     const editInteractiveFile = document.getElementById('editInteractiveFile');
     const editInteractiveStatusBox = document.getElementById('editInteractiveFileStatusBox');
     const editTweeFile = document.getElementById('editTweeFile');
@@ -9344,6 +9888,42 @@ function initEditForm() {
   if (editIsFavoriteInput && editFavCustomGroup) {
     editIsFavoriteInput.addEventListener('change', () => {
       editFavCustomGroup.style.display = editIsFavoriteInput.checked ? 'block' : 'none';
+    });
+  }
+
+  const editIntentNoteFile = document.getElementById('editIntentNoteFile');
+  const btnCancelEditIntentNote = document.getElementById('btnCancelEditIntentNote');
+  const btnRemoveEditIntentNote = document.getElementById('btnRemoveEditIntentNote');
+  const editCurrentIntentNoteRow = document.getElementById('editCurrentIntentNoteRow');
+  if (editIntentNoteFile && btnCancelEditIntentNote) {
+    editIntentNoteFile.addEventListener('change', () => {
+      const f = editIntentNoteFile.files && editIntentNoteFile.files[0];
+      if (f) {
+        const low = (f.name || '').toLowerCase();
+        if (!low.endsWith('.pdf') && !low.endsWith('.odt')) {
+          showToast("La note d'intention doit être au format .pdf ou .odt.", '⚠️');
+          editIntentNoteFile.value = '';
+          btnCancelEditIntentNote.style.display = 'none';
+          return;
+        }
+        window.pendingRemoveEditIntentNote = false;
+        btnCancelEditIntentNote.style.display = 'inline-flex';
+      } else {
+        btnCancelEditIntentNote.style.display = 'none';
+      }
+    });
+    btnCancelEditIntentNote.addEventListener('click', () => {
+      editIntentNoteFile.value = '';
+      btnCancelEditIntentNote.style.display = 'none';
+    });
+  }
+  if (btnRemoveEditIntentNote) {
+    btnRemoveEditIntentNote.addEventListener('click', () => {
+      window.pendingRemoveEditIntentNote = true;
+      if (editCurrentIntentNoteRow) editCurrentIntentNoteRow.style.display = 'none';
+      if (editIntentNoteFile) editIntentNoteFile.value = '';
+      if (btnCancelEditIntentNote) btnCancelEditIntentNote.style.display = 'none';
+      showToast("La note d'intention sera supprimée lors de l'enregistrement.");
     });
   }
 
@@ -10044,6 +10624,19 @@ function initEditForm() {
         await syncSiteSettingsToCloud(false);
       }
 
+      // Prise en compte de la note d'intention (.pdf ou .odt)
+      const newIntentFile = (editIntentNoteFile && editIntentNoteFile.files && editIntentNoteFile.files[0]) ? editIntentNoteFile.files[0] : null;
+      if (newIntentFile) {
+        await uploadAndStoreIntentNote(currentEditingWriting.id, newIntentFile);
+        await syncSiteSettingsToCloud(false);
+      } else if (window.pendingRemoveEditIntentNote) {
+        setWritingIntentNote(currentEditingWriting.id, null);
+        await syncSiteSettingsToCloud(false);
+      }
+      window.pendingRemoveEditIntentNote = false;
+      if (editIntentNoteFile) editIntentNoteFile.value = '';
+      if (btnCancelEditIntentNote) btnCancelEditIntentNote.style.display = 'none';
+
       window.pendingPromoteFromWorkshopId = null;
       const editPublishBanner = document.getElementById('editPublishFromWorkshopBanner');
       if (editPublishBanner) editPublishBanner.style.display = 'none';
@@ -10130,6 +10723,10 @@ function initDeleteModal() {
         }
         if (typeof isWritingAbandoned === 'function' && isWritingAbandoned(targetId)) {
           setWritingAbandoned(targetId, false, '', false);
+          needsSettingsSync = true;
+        }
+        if (typeof getWritingIntentNote === 'function' && getWritingIntentNote(targetId)) {
+          setWritingIntentNote(targetId, null);
           needsSettingsSync = true;
         }
         if (needsSettingsSync) await syncSiteSettingsToCloud(false);
@@ -10707,6 +11304,7 @@ function getAllCurrentSiteSettings() {
     favoriteCustomBadges: favoriteCustomBadges,
     interactiveReleases: getInteractiveReleasesSettings(),
     writingDrafts: getAllWritingDraftsSettings(),
+    writingIntentNotes: getAllWritingIntentNotes(),
     workshopWritingIds: getWorkshopWritingIds(),
     abandonedWritingIds: getAbandonedWritingIds(),
     abandonedNotes: getAbandonedNotesMap(),
@@ -10765,6 +11363,9 @@ function applyAllSiteSettings(settings, saveToLocal = true) {
     }
     if (settings.writingDrafts !== undefined && typeof settings.writingDrafts === 'object') {
       saveAllWritingDraftsSettings(settings.writingDrafts);
+    }
+    if (settings.writingIntentNotes !== undefined && typeof settings.writingIntentNotes === 'object') {
+      saveAllWritingIntentNotes(settings.writingIntentNotes);
     }
     if (settings.workshopWritingIds !== undefined) {
       if (Array.isArray(settings.workshopWritingIds)) {
@@ -13236,6 +13837,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initWorkshopNavigation();
   initInteractiveFictionModal();
   initHtmlViewerModal();
+  initShareLinkModal();
   initDeleteModal();
   initCommentModal();
   initSearchShowcase();
@@ -13334,12 +13936,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 9. Raccourci touche Échap pour tout fermer
+  // 9. Raccourcis clavier (Échap pour tout fermer + navigation/zoom dans le lecteur PDF)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeLoginModal();
       closePdfReader();
       closeHtmlViewerModal();
+      closeShareLinkModal();
       closeCommentModal();
       closeRandomModal();
       closeAboutModal();
@@ -13350,6 +13953,31 @@ document.addEventListener('DOMContentLoaded', () => {
       if (delM) delM.classList.remove('active');
       const closeSearchBtn = document.getElementById('btnCloseSearchPanel');
       if (closeSearchBtn && isSearchPanelOpen) closeSearchBtn.click();
+      return;
+    }
+
+    // Raccourcis lecteur PDF/ODT (flèches gauche/droite & zoom +/-)
+    const readerModal = document.getElementById('pdfReaderModal');
+    if (readerModal && readerModal.classList.contains('active')) {
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowLeft' && pdfReaderState.mode === 'pdf') {
+        if (pdfReaderState.currentPage > 1) {
+          e.preventDefault();
+          scrollToPdfPage(pdfReaderState.currentPage - 1, true);
+        }
+      } else if (e.key === 'ArrowRight' && pdfReaderState.mode === 'pdf') {
+        if (pdfReaderState.currentPage < pdfReaderState.totalPages) {
+          e.preventDefault();
+          scrollToPdfPage(pdfReaderState.currentPage + 1, true);
+        }
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        setPdfReaderZoom(Math.min(2.0, Math.round((pdfReaderState.zoom + 0.15) * 100) / 100));
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setPdfReaderZoom(Math.max(0.6, Math.round((pdfReaderState.zoom - 0.15) * 100) / 100));
+      }
     }
   });
 
@@ -13392,6 +14020,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1er affichage immédiat (depuis le cache local pour vitesse instantanée)
     await refreshShowcase();
+    await handleInitialDeepLink();
 
     // 2ème rafraîchissement dès que la synchronisation cloud est prête
     setTimeout(async () => {
@@ -13399,6 +14028,9 @@ document.addEventListener('DOMContentLoaded', () => {
         await refreshShowcase();
         await refreshAdminWritings();
         updateRebuildStatus();
+        if (!initialDeepLinkHandled) {
+          await handleInitialDeepLink();
+        }
       } catch (err) {
         console.warn('Revalidation vitrine :', err);
       }

@@ -1,11 +1,323 @@
 {
-  "totalVisits": 10,
-  "totalReads": 1,
-  "totalDownloads": 0,
+  "totalVisits": 27,
+  "totalReads": 10,
+  "totalDownloads": 1,
   "writingViews": {
-    "1791983268500": 1
+    "1791983268500": 3,
+    "1797439766097": 3,
+    "1793364349676": 4
   },
   "events": [
+    {
+      "id": "evt_1798126792190_xseb7",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1798126792190
+    },
+    {
+      "id": "evt_1798126759054_jgiw1",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1798126759054
+    },
+    {
+      "id": "evt_1797826061131_qonob",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797826061131
+    },
+    {
+      "id": "evt_1797669137092_bv7q5",
+      "type": "play_fiction",
+      "title": "Milles et une raisons de ne jamais écrire",
+      "writingId": "1793364349676",
+      "category": "fiction-interactive",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797669137092
+    },
+    {
+      "id": "evt_1797669121391_pfddc",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797669121391
+    },
+    {
+      "id": "evt_1797613281799_gk284",
+      "type": "download_beta",
+      "title": "Projet St-Gosselin",
+      "writingId": "1797439766097",
+      "category": "roman",
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613281800
+    },
+    {
+      "id": "evt_1797613268023_9hkt5",
+      "type": "read_beta",
+      "title": "Projet St-Gosselin",
+      "writingId": "1797439766097",
+      "category": "roman",
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613268023
+    },
+    {
+      "id": "evt_1797613262485_6jl2q",
+      "type": "visit_workshop",
+      "title": "Atelier des projets en cours (Béta-lecture)",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613262485
+    },
+    {
+      "id": "evt_1797613259843_fr7ov",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613259843
+    },
+    {
+      "id": "evt_1797613123840_cprbq",
+      "type": "visit_workshop",
+      "title": "Atelier des projets en cours (Béta-lecture)",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613123841
+    },
+    {
+      "id": "evt_1797613122444_qamv1",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613122444
+    },
+    {
+      "id": "evt_1797613000154_itkh3",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797613000154
+    },
+    {
+      "id": "evt_1797612990077_8drxn",
+      "type": "play_fiction",
+      "title": "Milles et une raisons de ne jamais écrire",
+      "writingId": "1793364349676",
+      "category": "fiction-interactive",
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797612990078
+    },
+    {
+      "id": "evt_1797612897636_ffck6",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797612897636
+    },
+    {
+      "id": "evt_1797609577206_cpfcj",
+      "type": "read_beta",
+      "title": "Projet St-Gosselin",
+      "writingId": "1797439766097",
+      "category": "roman",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797609577206
+    },
+    {
+      "id": "evt_1797609573409_o9b8n",
+      "type": "visit_workshop",
+      "title": "Atelier des projets en cours (Béta-lecture)",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797609573409
+    },
+    {
+      "id": "evt_1797606851612_m2ps7",
+      "type": "play_fiction",
+      "title": "Milles et une raisons de ne jamais écrire",
+      "writingId": "1793364349676",
+      "category": "fiction-interactive",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797606851612
+    },
+    {
+      "id": "evt_1797606849004_zynim",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797606849004
+    },
+    {
+      "id": "evt_1797602919556_cus5u",
+      "type": "play_fiction",
+      "title": "Milles et une raisons de ne jamais écrire",
+      "writingId": "1793364349676",
+      "category": "fiction-interactive",
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797602919556
+    },
+    {
+      "id": "evt_1797602915724_tr0kf",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797602915724
+    },
+    {
+      "id": "evt_1797601747450_nod8k",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797601747450
+    },
+    {
+      "id": "evt_1797600980997_ypsdm",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797600980997
+    },
+    {
+      "id": "evt_1797600582920_k86se",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797600582920
+    },
+    {
+      "id": "evt_1797600241380_ox6ob",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797600241380
+    },
+    {
+      "id": "evt_1797588975100_qgenj",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797588975100
+    },
+    {
+      "id": "evt_1797584339408_pq12p",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Mobile",
+      "source": "Lien direct",
+      "timestamp": 1797584339408
+    },
+    {
+      "id": "evt_1797517537255_2sdw1",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797517537255
+    },
+    {
+      "id": "evt_1797517350724_r7v8w",
+      "type": "read_beta",
+      "title": "Projet St-Gosselin",
+      "writingId": "1797439766097",
+      "category": "roman",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797517350724
+    },
+    {
+      "id": "evt_1797517345315_1yilj",
+      "type": "visit_workshop",
+      "title": "Atelier des projets en cours (Béta-lecture)",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797517345315
+    },
+    {
+      "id": "evt_1797517338570_nbkmy",
+      "type": "read_pdf",
+      "title": "Drôle d'Halloween pour Johnny Falcon",
+      "writingId": "1791983268500",
+      "category": "nouvelle",
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797517338570
+    },
+    {
+      "id": "evt_1797517331395_lejcb",
+      "type": "visit",
+      "title": "Visite de la vitrine",
+      "writingId": null,
+      "category": null,
+      "device": "Ordinateur",
+      "source": "Lien direct",
+      "timestamp": 1797517331395
+    },
     {
       "id": "evt_1797516324606_ods5h",
       "type": "visit",
@@ -117,5 +429,5 @@
       "timestamp": 1797441208888
     }
   ],
-  "updatedAt": 1797516335849
+  "updatedAt": 1798126792802
 }

@@ -6294,6 +6294,234 @@ body.theme-halloween .pdfjs-reader-viewport {
   color: var(--text-muted);
 }
 
+/* =========================================================
+   NOTE D'INTENTION (ONGLET DANS TIROIR JETS) & LIEN DIRECT
+   ========================================================= */
+
+.intent-note-upload-group {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.06);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.intent-note-input-row,
+.edit-intent-current-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.edit-intent-current-row {
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+}
+
+.intent-note-input-row input[type="file"] {
+  flex: 1;
+  min-width: 180px;
+}
+
+.drafts-drawer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.drafts-drawer-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.drafts-drawer-tab:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.drafts-drawer-tab.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.intent-note-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.drafts-drawer-tab.active .intent-note-dot {
+  background: currentColor;
+}
+
+.drafts-drawer-panel {
+  display: none;
+}
+
+.drafts-drawer-panel.active {
+  display: block;
+}
+
+.intent-note-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+}
+
+.intent-note-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.intent-note-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.intent-note-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.intent-note-empty {
+  padding: 12px 10px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Bouton discret "Lien" : visible UNIQUEMENT au survol de la carte sur PC, masqué sur tactile (appui long 2s sur mobile) */
+.card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-card-share-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.writing-card:hover .btn-card-share-link,
+.writing-card:focus-within .btn-card-share-link {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.btn-card-share-link:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+@media (hover: none) {
+  .btn-card-share-link {
+    display: none !important;
+  }
+}
+
+/* Modale mobile de copie de lien (appui long 2s) */
+.share-link-modal {
+  max-width: 460px;
+}
+
+.share-link-preview-box {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+/* Surbrillance douce à l'arrivée depuis un lien direct ?ecrit=... */
+.writing-card.deep-link-highlight {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.18);
+}
+
+/* Barre de filtres statut dans l'Espace personnel (Tous / Vitrine / Atelier / Abandonnés) */
+.admin-status-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.admin-status-filter-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.admin-status-filter-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.admin-status-filter-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
 .btn-sm-publish-workshop {
   background: rgba(16, 185, 129, 0.14) !important;
   color: #059669 !important;

@@ -433,6 +433,7 @@ body.theme-os95 #htmlViewerCommentBtn > svg,
 body.theme-os95 #htmlViewerDownloadBtn > svg,
 body.theme-os95 #htmlViewerOpenTabBtn > svg,
 body.theme-os95 #htmlViewerFullscreenBtn > svg,
+body.theme-os95 .btn-card-share-link > svg,
 body.theme-os95 .search-input-icon > svg,
 body.theme-os95 #btnReturnShowcase > svg {
   display: none !important;
@@ -468,6 +469,7 @@ body.theme-os95 #htmlViewerCommentBtn::before,
 body.theme-os95 #htmlViewerDownloadBtn::before,
 body.theme-os95 #htmlViewerOpenTabBtn::before,
 body.theme-os95 #htmlViewerFullscreenBtn::before,
+body.theme-os95 .btn-card-share-link::before,
 body.theme-os95 .search-input-icon::before,
 body.theme-os95 #btnReturnShowcase::before,
 body.theme-os95 .category-tab::before,
@@ -544,6 +546,11 @@ body.theme-os95 #htmlViewerCommentBtn::before { background-image: url('os95/icon
 body.theme-os95 #htmlViewerDownloadBtn::before { background-image: url('os95/icons/download.svg'); }
 body.theme-os95 #htmlViewerOpenTabBtn::before { background-image: url('os95/icons/globe.svg'); }
 body.theme-os95 #htmlViewerFullscreenBtn::before { background-image: url('os95/icons/fullscreen.svg'); }
+body.theme-os95 .btn-card-share-link::before {
+  background-image: url('os95/icons/link.svg');
+  width: 13px;
+  height: 13px;
+}
 body.theme-os95 #readerDownloadBtn::before { background-image: url('os95/icons/download.svg'); }
 body.theme-os95 #readerCommentBtn::before { background-image: url('os95/icons/comment.svg'); }
 body.theme-os95 #readerOpenTabBtn::before { background-image: url('os95/icons/fullscreen.svg'); }
@@ -1452,6 +1459,79 @@ body.theme-os95 .abandoned-note-box {
 
 body.theme-os95 .abandoned-title {
   color: #800000 !important;
+}
+
+/* Bouton Lien au survol dans la barre de titre Win95 d'une carte */
+body.theme-os95 .btn-card-share-link {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  padding: 1px 6px !important;
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+
+body.theme-os95 .btn-card-share-link:hover {
+  background: #dfdfdf !important;
+  color: #000080 !important;
+}
+
+/* Sous-onglets Jets / Note d'intention style Win95 */
+body.theme-os95 .drafts-drawer-tabs {
+  border-bottom: 1px solid #808080;
+  gap: 2px;
+  padding-bottom: 0;
+}
+
+body.theme-os95 .drafts-drawer-tab {
+  border-radius: 0 !important;
+  background: #b5b5b5 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: none !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  margin-bottom: -1px;
+}
+
+body.theme-os95 .drafts-drawer-tab.active {
+  background: #dfdfdf !important;
+  color: #000080 !important;
+  font-weight: bold !important;
+  border-bottom: 1px solid #dfdfdf !important;
+}
+
+body.theme-os95 .intent-note-card,
+body.theme-os95 .share-link-preview-box {
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+
+body.theme-os95 .admin-status-filter-btn {
+  border-radius: 0 !important;
+  background: #c0c0c0 !important;
+  color: #000000 !important;
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #000000 !important;
+  border-bottom: 2px solid #000000 !important;
+  font-size: 12px !important;
+}
+
+body.theme-os95 .admin-status-filter-btn.active {
+  background: #000080 !important;
+  color: #ffffff !important;
 }
 
 body.theme-os95 .edit-publish-workshop-banner {

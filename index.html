@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>L'antre du caddrillage</title>
-  <meta name="description" content="L'antre du caddrillage — Site d'écrits et de lectures (Nouvelle, Nouvelle longue, Roman, Poésie)">
+  <meta name="description" content="L'antre du caddrillage — Recueil d'écrits, fictions, nouvelles, romans, poésies et créations interactives.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="L'antre du caddrillage">
+  <meta property="og:description" content="Recueil d'écrits, fictions, nouvelles, romans, poésies et créations interactives.">
+  <meta property="og:image" content="https://caddrillage4.github.io/l-antre-du-caddrillage/favicon.png">
+  <meta property="og:url" content="https://caddrillage4.github.io/l-antre-du-caddrillage/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="L'antre du caddrillage">
+  <meta name="twitter:description" content="Recueil d'écrits, fictions, nouvelles, romans, poésies et créations interactives.">
+  <meta name="twitter:image" content="https://caddrillage4.github.io/l-antre-du-caddrillage/favicon.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="style.css">
@@ -443,6 +452,16 @@
               </div>
             </div>
 
+            <!-- Note d'intention optionnelle (.pdf ou .odt) affichée dans l'onglet dédié du tiroir Jets -->
+            <div class="form-group intent-note-upload-group" id="pubIntentNoteGroup">
+              <label class="form-label" for="pubIntentNoteFile">Note d'intention (optionnel — .pdf ou .odt)</label>
+              <div class="intent-note-input-row">
+                <input type="file" id="pubIntentNoteFile" class="form-input" accept="application/pdf,.pdf,.odt,application/vnd.oasis.opendocument.text">
+                <button type="button" class="btn-sm-action" id="btnClearPubIntentNote" style="display: none;">Retirer</button>
+              </div>
+              <div class="form-hint" id="pubIntentNoteHint">Optionnel : accessible dans l'onglet « Note d'intention » à côté des Jets, lisible en ligne et incluse dans l'export ZIP.</div>
+            </div>
+
             <!-- Zone d'envoi pour Fiction interactive Twine (HTML ou ZIP + TWEE optionnel) -->
             <div class="form-group" id="pubInteractiveGroup" style="display: none;">
               <label class="form-label">Fichier du jeu interactif * (Projet Twine .html ou archive .zip avec images)</label>
@@ -643,6 +662,14 @@
                   </span>
                   <span class="reading-toggle-text">Afficher poésie</span>
                 </label>
+              </div>
+
+              <!-- Filtres rapides par statut (Tous / Vitrine / Atelier / Abandonnés) -->
+              <div class="admin-status-filter-bar" id="adminStatusFilterBar" role="tablist" aria-label="Filtrer par espace">
+                <button type="button" class="admin-status-filter-btn active" data-status-filter="all">Tous</button>
+                <button type="button" class="admin-status-filter-btn" data-status-filter="vitrine">Vitrine</button>
+                <button type="button" class="admin-status-filter-btn" data-status-filter="workshop">Atelier</button>
+                <button type="button" class="admin-status-filter-btn" data-status-filter="abandoned">Abandonnés</button>
               </div>
 
               <div class="admin-writings-list" id="adminWritingsList">
@@ -1594,6 +1621,20 @@
             </div>
           </div>
 
+          <!-- Note d'intention optionnelle (.pdf ou .odt) dans Modifier -->
+          <div class="form-group intent-note-upload-group" id="editIntentNoteGroup">
+            <label class="form-label" for="editIntentNoteFile">Note d'intention (optionnel — .pdf ou .odt)</label>
+            <div class="edit-intent-current-row" id="editCurrentIntentNoteRow" style="display: none;">
+              <span id="editCurrentIntentNoteInfo" style="font-size: 0.85rem; color: var(--text-muted);"></span>
+              <button type="button" class="btn-sm-action" id="btnRemoveEditIntentNote" style="color: #ef4444;">Supprimer la note</button>
+            </div>
+            <div class="intent-note-input-row">
+              <input type="file" id="editIntentNoteFile" class="form-input" accept="application/pdf,.pdf,.odt,application/vnd.oasis.opendocument.text">
+              <button type="button" class="btn-sm-action" id="btnCancelEditIntentNote" style="display: none;">Annuler</button>
+            </div>
+            <div class="form-hint">Importer un fichier .pdf ou .odt pour l'onglet « Note d'intention » du tiroir Jets (exporté dans le dossier de l'écrit).</div>
+          </div>
+
           <!-- Remplacement Fiction interactive Twine (HTML ou ZIP + TWEE optionnel) -->
           <div class="form-group" id="editInteractiveGroup" style="display: none;">
             <label class="form-label">Remplacer le jeu interactif (optionnel)</label>
@@ -2300,6 +2341,24 @@
 
       <div class="modal-footer">
         <button type="button" class="btn-secondary" id="btnDismissDownloadAppModal">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale mobile (appui long 2s sur une carte) : proposer de copier le lien direct -->
+  <div class="modal-backdrop" id="shareLinkModal" role="dialog" aria-modal="true" aria-labelledby="shareLinkModalTitle">
+    <div class="modal-container share-link-modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="shareLinkModalTitle">Partager cet écrit</h3>
+        <button type="button" class="btn-close-modal" id="btnCloseShareLinkModal" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="shareLinkModalText" style="margin: 0 0 12px 0; color: var(--text); font-size: 0.95rem; line-height: 1.5;"></p>
+        <div class="share-link-preview-box" id="shareLinkUrlPreview"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btnCancelShareLinkModal">Annuler</button>
+        <button type="button" class="btn-primary" id="btnConfirmCopyShareLink">Copier le lien</button>
       </div>
     </div>
   </div>
