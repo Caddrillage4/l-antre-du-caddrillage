@@ -1,12 +1,17 @@
 /**
  * Générateur dynamique « Œuvres complètes.pdf » pour L'antre du caddrillage
  * 100 % côté client & hors-ligne (site web + app macOS) via pdf-lib + fontkit + pdf.js + JSZip.
+ * Uniformise tous les récits (Romans, Nouvelles longues, Nouvelles, Poésies, Autres, Projets abandonnés)
+ * en police Calibri (Carlito) taille 12 avec titre en tête, tout en conservant le PDF original
+ * pour les Fictions interactives.
  */
 (function (global) {
   'use strict';
 
   const A4_WIDTH = 595.28;
   const A4_HEIGHT = 841.89;
+  const BODY_FONT_SIZE = 12;
+  const BODY_LINE_HEIGHT = 17.2;
 
   const MONTHS_FR = {
     janvier: 1, janv: 1, jan: 1,
@@ -24,19 +29,17 @@
   };
 
   const SECTION_DEFS = [
-    { key: 'roman', title: 'Romans', romanNum: '' },
-    { key: 'nouvelle-longue', title: 'Nouvelles longues', romanNum: '' },
-    { key: 'nouvelle', title: 'Nouvelles', romanNum: '' },
-    { key: 'poesie', title: 'Poésies', romanNum: '' },
-    { key: 'fiction-interactive', title: 'Fictions interactives', romanNum: '' },
-    { key: 'autre', title: 'Autres écrits', romanNum: '' },
-    { key: 'abandoned', title: 'Projets abandonnés', romanNum: '' }
+    { key: 'roman', title: 'Romans' },
+    { key: 'nouvelle-longue', title: 'Nouvelles longues' },
+    { key: 'nouvelle', title: 'Nouvelles' },
+    { key: 'poesie', title: 'Poésies' },
+    { key: 'fiction-interactive', title: 'Fictions interactives' },
+    { key: 'autre', title: 'Autres écrits' },
+    { key: 'abandoned', title: 'Projets abandonnés' }
   ];
 
   function toRoman(num) {
-    const map = [
-      [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
-    ];
+    const map = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
     let n = num;
     let out = '';
     for (const [val, sym] of map) {
@@ -83,7 +86,7 @@
       .replace(/\t/g, '    ')
       .replace(/[\u00a0\u202f\u2009\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u200a]/g, ' ')
       .replace(/[\u200b\u200c\u200d\ufeff\ufe0e\ufe0f]/g, '')
-      .replace(/\u2010|\u2011|\u2012/g, '-')
+      .replace(/[\u2010\u2011\u2012]/g, '-')
       .replace(/\u2192/g, '->')
       .replace(/\u2190/g, '<-')
       .replace(/[\uD800-\uDFFF]/g, '');
@@ -102,7 +105,7 @@
           font.encodeText(ch);
           safe += ch;
         } catch (__) {
-          // Ignorer tout glyphe hors WinAnsi (ex: emojis)
+          // Ignorer les symboles non supportés (ex: emojis)
         }
       }
       return safe;
@@ -119,7 +122,16 @@
         allLines.push('');
         continue;
       }
-      const words = para.split(/\s+/);
+      // Garder les ponctuations hautes françaises (: ; ! ? ») collées au mot précédent pour éviter les orphelins en début de ligne
+      const rawWords = para.trim().split(/\s+/);
+      const words = [];
+      for (const w of rawWords) {
+        if (words.length > 0 && /^[:;!?»…]+$/.test(w)) {
+          words[words.length - 1] = `${words[words.length - 1]} ${w}`;
+        } else {
+          words.push(w);
+        }
+      }
       let current = '';
       for (const word of words) {
         const test = current ? `${current} ${word}` : word;
@@ -127,7 +139,7 @@
         try {
           w = font.widthOfTextAtSize(test, fontSize);
         } catch (_) {
-          w = test.length * fontSize * 0.52;
+          w = test.length * fontSize * 0.5;
         }
         if (w <= maxWidth || !current) {
           current = test;
@@ -152,69 +164,334 @@
     return out.trimEnd() + '…';
   }
 
+  /**
+   * Charge Calibri (Carlito OFL, métriques 100 % identiques à Calibri) en mode statique sans subsetting
+   * ni ligatures OpenType (garantit un rendu irréprochable sur Aperçu, Acrobat et tous les navigateurs).
+   */
   async function loadAnthologyFonts(pdfDoc) {
     const { StandardFonts } = global.PDFLib;
-    // Polices PDF natives Times-Roman (encodage WinAnsi natif : 100 % des accents français,
-    // œ/Œ, « », —, …, ’ — rendu irréprochable sur Aperçu, Acrobat et navigateurs sans aucun bug de subsetting)
+    if (global.fontkit && typeof pdfDoc.registerFontkit === 'function') {
+      try {
+        pdfDoc.registerFontkit(global.fontkit);
+        const [regResp, boldResp, italResp] = await Promise.all([
+          fetch('libs/fonts/Calibri-Regular.ttf'),
+          fetch('libs/fonts/Calibri-Bold.ttf'),
+          fetch('libs/fonts/Calibri-Italic.ttf')
+        ]);
+        if (regResp.ok && boldResp.ok && italResp.ok) {
+          const [regBuf, boldBuf, italBuf] = await Promise.all([
+            regResp.arrayBuffer(),
+            boldResp.arrayBuffer(),
+            italResp.arrayBuffer()
+          ]);
+          const fontOpts = {
+            subset: false,
+            features: { liga: false, clig: false, calt: false, kern: false }
+          };
+          const [regular, bold, italic] = await Promise.all([
+            pdfDoc.embedFont(regBuf, fontOpts),
+            pdfDoc.embedFont(boldBuf, fontOpts),
+            pdfDoc.embedFont(italBuf, fontOpts)
+          ]);
+          return { regular, bold, italic, isCalibri: true };
+        }
+      } catch (e) {
+        console.warn('Fallback polices PDF standard (Helvetica) :', e);
+      }
+    }
     const [regular, bold, italic] = await Promise.all([
-      pdfDoc.embedFont(StandardFonts.TimesRoman),
-      pdfDoc.embedFont(StandardFonts.TimesRomanBold),
-      pdfDoc.embedFont(StandardFonts.TimesRomanItalic)
+      pdfDoc.embedFont(StandardFonts.Helvetica),
+      pdfDoc.embedFont(StandardFonts.HelveticaBold),
+      pdfDoc.embedFont(StandardFonts.HelveticaOblique)
     ]);
-    return { regular, bold, italic, isCustom: false };
+    return { regular, bold, italic, isCalibri: false };
   }
 
   /**
-   * Inspecte la 1re page d'un PDF de poésie via pdf.js pour vérifier si le titre y figure déjà
-   * et connaître la marge supérieure libre au-dessus du texte.
+   * Extrait le contenu structuré (paragraphes, titres, italiques, vers de poésie) d'un PDF via pdf.js
+   * afin de le recomposer proprement en Calibri 12 uniforme.
    */
-  async function inspectPoetryPdfFirstPage(arrayBuffer, expectedTitle) {
-    const fallback = { hasTitle: false, topMargin: 72 };
-    if (!global.pdfjsLib) return fallback;
+  async function extractPdfToBlocks(arrayBuffer, options = {}) {
+    if (!global.pdfjsLib) return null;
+    const isPoetry = Boolean(options.isPoetry);
+    const expectedTitle = String(options.title || '').trim();
+
+    const dataCopy = new Uint8Array(arrayBuffer.slice(0));
+    const loadingTask = global.pdfjsLib.getDocument({ data: dataCopy });
+    const pdf = await loadingTask.promise;
+
+    const allVisualLines = [];
+    const lineSteps = [];
+    const lineHeights = [];
+    const leftXs = [];
+    const rightXs = [];
+
     try {
-      const dataCopy = new Uint8Array(arrayBuffer.slice(0));
-      const loadingTask = global.pdfjsLib.getDocument({ data: dataCopy });
-      const pdf = await loadingTask.promise;
-      const page = await pdf.getPage(1);
-      const viewport = page.getViewport({ scale: 1.0 });
-      const textContent = await page.getTextContent();
+      for (let pNum = 1; pNum <= pdf.numPages; pNum++) {
+        const page = await pdf.getPage(pNum);
+        const viewport = page.getViewport({ scale: 1.0 });
+        const tc = await page.getTextContent();
+        const styles = tc.styles || {};
 
-      const items = (textContent.items || [])
-        .map(it => ({
-          str: String(it.str || '').trim(),
-          y: Array.isArray(it.transform) ? Number(it.transform[5]) : 0,
-          h: Array.isArray(it.transform) ? Math.abs(Number(it.transform[3])) || 12 : 12
-        }))
-        .filter(it => it.str.length > 0);
+        const rawItems = (tc.items || [])
+          .filter(it => typeof it.str === 'string' && it.str.length > 0 && Array.isArray(it.transform))
+          .map(it => {
+            const x = Number(it.transform[4]) || 0;
+            const y = Number(it.transform[5]) || 0;
+            const h = Math.abs(Number(it.transform[3])) || Math.abs(Number(it.transform[0])) || 12;
+            const w = Number(it.width) || 0;
+            const fontKey = String(it.fontName || '');
+            const st = styles[fontKey] || {};
+            const familyStr = `${fontKey} ${st.fontFamily || ''}`.toLowerCase();
+            const isItalic = familyStr.includes('italic') || familyStr.includes('oblique');
+            const isBold = familyStr.includes('bold') || familyStr.includes('black');
+            return { str: it.str, x, y, h, w, isItalic, isBold };
+          });
 
-      if (items.length === 0) {
-        await pdf.destroy();
-        return fallback;
+        // Grouper les fragments en lignes visuelles (même coordonnée y ± 3.2 pt)
+        const pageLines = [];
+        for (const it of rawItems) {
+          if (!it.str.trim()) continue;
+          let target = null;
+          for (const ln of pageLines) {
+            if (Math.abs(ln.y - it.y) <= 3.2) {
+              target = ln;
+              break;
+            }
+          }
+          if (!target) {
+            target = { y: it.y, items: [] };
+            pageLines.push(target);
+          }
+          target.items.push(it);
+        }
+
+        // Trier du haut vers le bas
+        pageLines.sort((a, b) => b.y - a.y);
+
+        const cleanedPageLines = [];
+        for (const ln of pageLines) {
+          ln.items.sort((a, b) => a.x - b.x);
+          let text = '';
+          let prevEnd = null;
+          let italicChars = 0;
+          let boldChars = 0;
+          let totalChars = 0;
+          let maxH = 0;
+          let minX = Infinity;
+          let maxX = -Infinity;
+
+          for (const it of ln.items) {
+            if (it.x < minX) minX = it.x;
+            if (it.x + it.w > maxX) maxX = it.x + it.w;
+            if (it.h > maxH) maxH = it.h;
+
+            const trimmedLen = it.str.trim().length;
+            totalChars += trimmedLen;
+            if (it.isItalic) italicChars += trimmedLen;
+            if (it.isBold) boldChars += trimmedLen;
+
+            if (prevEnd !== null) {
+              const gap = it.x - prevEnd;
+              const needsSpace = gap > Math.max(1.8, it.h * 0.16) && !text.endsWith(' ') && !it.str.startsWith(' ');
+              if (needsSpace) text += ' ';
+            }
+            text += it.str;
+            prevEnd = it.x + it.w;
+          }
+
+          const finalStr = text.replace(/\s+/g, ' ').trim();
+          if (!finalStr) continue;
+
+          // Filtrer d'éventuels numéros de page isolés tout en bas/haut de la page source
+          const isIsolatedPageNum = /^\d{1,3}$/.test(finalStr) && (ln.y < 46 || ln.y > viewport.height - 38);
+          if (isIsolatedPageNum) continue;
+
+          cleanedPageLines.push({
+            pageNum: pNum,
+            pageWidth: viewport.width,
+            pageHeight: viewport.height,
+            y: ln.y,
+            minX,
+            maxX,
+            h: maxH || 12,
+            text: finalStr,
+            italic: totalChars > 0 && (italicChars / totalChars) > 0.72,
+            bold: totalChars > 0 && (boldChars / totalChars) > 0.72
+          });
+        }
+
+        for (let i = 0; i < cleanedPageLines.length; i++) {
+          const cur = cleanedPageLines[i];
+          lineHeights.push(cur.h);
+          leftXs.push(cur.minX);
+          rightXs.push(cur.maxX);
+          if (i > 0) {
+            const step = cleanedPageLines[i - 1].y - cur.y;
+            if (step > 4 && step < 45) lineSteps.push(step);
+          }
+          allVisualLines.push({
+            ...cur,
+            gapFromPrev: i > 0 ? (cleanedPageLines[i - 1].y - cur.y) : null,
+            isFirstOnPage: i === 0
+          });
+        }
+      }
+    } finally {
+      await pdf.destroy();
+    }
+
+    if (allVisualLines.length === 0) return [];
+
+    // Statistiques typographiques du document source
+    const median = (arr, def) => {
+      if (!arr.length) return def;
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)];
+    };
+    const percentile = (arr, p, def) => {
+      if (!arr.length) return def;
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.min(s.length - 1, Math.max(0, Math.floor(s.length * p)))];
+    };
+
+    const medStep = median(lineSteps, 15);
+    const medH = median(lineHeights, 12);
+    const baseLeftX = percentile(leftXs, 0.15, 56);
+    const typicalMaxRightX = percentile(rightXs, 0.85, 520);
+
+    // Supprimer la 1re ligne si elle répète déjà le titre du document (puisqu'on ajoute le titre uniformément au-dessus)
+    let startIdx = 0;
+    const normTitle = normalizeForCompare(expectedTitle);
+    if (normTitle.length > 0 && allVisualLines.length > 0) {
+      const firstNorm = normalizeForCompare(allVisualLines[0].text);
+      if (firstNorm === normTitle || (firstNorm.length <= normTitle.length + 4 && firstNorm.startsWith(normTitle))) {
+        startIdx = 1;
+      }
+    }
+
+    const lines = allVisualLines.slice(startIdx);
+    const blocks = [];
+
+    if (isPoetry) {
+      // Poésie : préserver la mise en vers, les strophes, et gérer aussi les poèmes en prose
+      let currentProsePara = null;
+      const flushProse = () => {
+        if (currentProsePara) {
+          blocks.push(currentProsePara);
+          currentProsePara = null;
+        }
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        const prev = i > 0 ? lines[i - 1] : null;
+        const isStanzaGap = !ln.isFirstOnPage && ln.gapFromPrev !== null && ln.gapFromPrev > medStep * 1.48;
+        const prevWasFullWidth = prev && (prev.maxX >= typicalMaxRightX - 75) && ((prev.maxX - prev.minX) > 310);
+        const curStartsLowerOrMid = /^[a-zàâäéèêëîïôöùûüç,.;:!?)]/.test(ln.text);
+        const isWrappedProseContinuation = prev && !isStanzaGap && !ln.isFirstOnPage && prevWasFullWidth && curStartsLowerOrMid;
+
+        if (isStanzaGap) {
+          flushProse();
+          blocks.push({ type: 'paragraph', text: '', bold: false, italic: false, align: 'left', isVerse: true });
+        }
+
+        if (isWrappedProseContinuation && currentProsePara) {
+          currentProsePara.text = `${currentProsePara.text} ${ln.text}`;
+        } else {
+          flushProse();
+          const isCentered = ln.minX > baseLeftX + 55 && ln.maxX < typicalMaxRightX - 55;
+          currentProsePara = {
+            type: 'paragraph',
+            text: ln.text,
+            bold: ln.bold,
+            italic: ln.italic,
+            align: isCentered ? 'center' : 'left',
+            isVerse: true
+          };
+        }
+      }
+      flushProse();
+      return blocks;
+    }
+
+    // Prose (Romans, Nouvelles longues, Nouvelles, Autres, Projets abandonnés)
+    let curPara = null;
+    const flushPara = () => {
+      if (curPara) {
+        blocks.push(curPara);
+        curPara = null;
+      }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const prev = i > 0 ? lines[i - 1] : null;
+
+      const isCentered = (ln.minX > baseLeftX + 55) && (ln.maxX < typicalMaxRightX - 55);
+      const isHeading = (ln.h >= medH * 1.22 && ln.text.length <= 120) || (ln.bold && isCentered && ln.text.length <= 100);
+      const isSeparator = /^[*•·—–\-~#]{2,}$/.test(ln.text.replace(/\s+/g, ''));
+
+      if (isSeparator) {
+        flushPara();
+        blocks.push({ type: 'paragraph', text: ln.text, bold: false, italic: false, align: 'center' });
+        continue;
       }
 
-      // Trier du haut vers le bas (y décroissant en coordonnées PDF)
-      items.sort((a, b) => b.y - a.y);
-      const highestY = items[0].y + items[0].h;
-      const topMargin = Math.max(0, viewport.height - highestY);
+      if (isHeading) {
+        flushPara();
+        blocks.push({ type: 'heading', level: 2, text: ln.text, align: isCentered ? 'center' : 'left' });
+        continue;
+      }
 
-      // Concaténer les 12 premiers éléments / ~140 premiers caractères du haut de la page
-      const topText = items.slice(0, 14).map(it => it.str).join(' ');
-      const normTitle = normalizeForCompare(expectedTitle);
-      const normTop = normalizeForCompare(topText.slice(0, 180));
+      let startsNewPara = false;
+      const prevWasCentered = prev && (prev.minX > baseLeftX + 55) && (prev.maxX < typicalMaxRightX - 55);
+      if (!curPara) {
+        startsNewPara = true;
+      } else if (isCentered || prevWasCentered) {
+        startsNewPara = true;
+      } else if (/^(?:chapitre\b|prologue\b|épilogue\b|epilogue\b|acte\b|partie\b|sommaire\b|matériel\b|materiel\b)/i.test(ln.text)) {
+        startsNewPara = true;
+      } else if (!ln.isFirstOnPage && ln.gapFromPrev !== null && ln.gapFromPrev > medStep * 1.38) {
+        startsNewPara = true;
+      } else if (ln.minX > baseLeftX + 10 && !isCentered) {
+        startsNewPara = true;
+      } else if (/^(?:—|–|-\s|«)/.test(ln.text)) {
+        startsNewPara = true;
+      } else if (prev) {
+        const prevShort = prev.maxX < typicalMaxRightX - 42;
+        const prevTerminal = /[.!?…»":)\]]$/.test(prev.text);
+        if (prevShort && prevTerminal) {
+          startsNewPara = true;
+        }
+      }
 
-      const hasTitle = normTitle.length > 0 && normTop.includes(normTitle);
-      await pdf.destroy();
-      return { hasTitle, topMargin };
-    } catch (e) {
-      console.warn('Inspection poésie pdf.js échouée :', expectedTitle, e);
-      return fallback;
+      if (startsNewPara) {
+        flushPara();
+        curPara = {
+          type: 'paragraph',
+          text: ln.text,
+          bold: ln.bold,
+          italic: ln.italic,
+          align: isCentered ? 'center' : 'left'
+        };
+      } else {
+        // Continuer le paragraphe courant
+        if (curPara.text.endsWith('-') && !curPara.text.endsWith(' -') && /^[a-zàâäéèêëîïôöùûüç]/.test(ln.text)) {
+          curPara.text = curPara.text.slice(0, -1) + ln.text;
+        } else {
+          curPara.text = `${curPara.text} ${ln.text}`;
+        }
+      }
     }
+    flushPara();
+    return blocks;
   }
 
   /**
    * Parse un fichier .odt en blocs structurés (titres, paragraphes, styles, sauts de page)
    */
-  async function parseOdtBufferToBlocks(arrayBuffer) {
+  async function parseOdtBufferToBlocks(arrayBuffer, expectedTitle) {
     if (!global.JSZip) throw new Error('JSZip indisponible pour convertir le .odt');
     const zip = await global.JSZip.loadAsync(arrayBuffer);
     const contentFile = zip.file('content.xml');
@@ -324,18 +601,24 @@
       }
     };
     walk(textRoot);
+
+    // Éviter le doublon si le 1er bloc du .odt répète le titre
+    const normTitle = normalizeForCompare(expectedTitle);
+    while (blocks.length > 0 && !blocks[0].text) blocks.shift();
+    if (normTitle && blocks.length > 0 && normalizeForCompare(blocks[0].text) === normTitle) {
+      blocks.shift();
+    }
     return blocks;
   }
 
   /**
-   * Ajoute un document .odt (ou un texte brut) mis en page proprement dans pdfDoc
-   * Retourne le nombre de pages ajoutées.
+   * Compose un récit ou un poème uniformément en Calibri 12pt avec son Titre + Date en tête.
    */
   function renderTextBlocksToPages(pdfDoc, fonts, title, metaLine, noteBoxText, blocks) {
     const { rgb } = global.PDFLib;
-    const marginX = 68;
-    const marginTop = 72;
-    const marginBottom = 64;
+    const marginX = 64;
+    const marginTop = 68;
+    const marginBottom = 60;
     const contentW = A4_WIDTH - marginX * 2;
     const startCount = pdfDoc.getPageCount();
 
@@ -349,18 +632,18 @@
       }
     };
 
-    // En-tête du texte
-    const titleLines = wrapLines(title, fonts.bold, 20, contentW);
+    // En-tête uniforme : Titre + Date + Filet
+    const titleLines = wrapLines(title, fonts.bold, 19, contentW);
     for (const tl of titleLines) {
-      const tw = fonts.bold.widthOfTextAtSize(tl, 20);
+      const tw = fonts.bold.widthOfTextAtSize(tl, 19);
       page.drawText(tl, {
         x: (A4_WIDTH - tw) / 2,
         y,
-        size: 20,
+        size: 19,
         font: fonts.bold,
         color: rgb(0.08, 0.08, 0.1)
       });
-      y -= 25;
+      y -= 24;
     }
 
     if (metaLine) {
@@ -376,19 +659,18 @@
       y -= 18;
     }
 
-    // Filet de séparation centré
     page.drawLine({
       start: { x: A4_WIDTH / 2 - 48, y: y + 4 },
       end: { x: A4_WIDTH / 2 + 48, y: y + 4 },
       thickness: 0.7,
-      color: rgb(0.65, 0.65, 0.7)
+      color: rgb(0.68, 0.68, 0.72)
     });
-    y -= 24;
+    y -= 26;
 
     // Encadré éventuel (note d'abandon)
     if (noteBoxText && noteBoxText.trim()) {
-      const noteLines = wrapLines(`Note : ${noteBoxText.trim()}`, fonts.italic, 10, contentW - 24);
-      const boxH = noteLines.length * 14 + 16;
+      const noteLines = wrapLines(`Note : ${noteBoxText.trim()}`, fonts.italic, 11, contentW - 24);
+      const boxH = noteLines.length * 15 + 16;
       ensureSpace(boxH + 14);
       page.drawRectangle({
         x: marginX,
@@ -404,16 +686,16 @@
         page.drawText(nl, {
           x: marginX + 12,
           y: ny,
-          size: 10,
+          size: 11,
           font: fonts.italic,
           color: rgb(0.32, 0.32, 0.36)
         });
-        ny -= 14;
+        ny -= 15;
       }
       y -= (boxH + 18);
     }
 
-    // Corps des blocs
+    // Corps uniforme en Calibri 12pt
     let consecutiveEmpty = 0;
     for (const blk of blocks) {
       if (blk.pageBreakBefore && y < A4_HEIGHT - marginTop - 40) {
@@ -423,10 +705,10 @@
 
       if (blk.type === 'heading') {
         consecutiveEmpty = 0;
-        const hSize = blk.level === 1 ? 15.5 : (blk.level === 2 ? 13.5 : 12);
-        const lineH = hSize * 1.38;
+        const hSize = blk.level === 1 ? 15 : 13.5;
+        const lineH = hSize * 1.4;
         const lines = wrapLines(blk.text, fonts.bold, hSize, contentW);
-        ensureSpace(lines.length * lineH + 14);
+        ensureSpace(lines.length * lineH + 16);
         y -= 8;
         for (const ln of lines) {
           let x = marginX;
@@ -442,17 +724,17 @@
           });
           y -= lineH;
         }
-        y -= 4;
+        y -= 5;
       } else {
         if (!blk.text) {
           consecutiveEmpty++;
-          if (consecutiveEmpty <= 1) y -= 8;
+          if (consecutiveEmpty <= 1) y -= 10;
           continue;
         }
         consecutiveEmpty = 0;
         const font = blk.bold ? fonts.bold : (blk.italic ? fonts.italic : fonts.regular);
-        const fSize = 11.2;
-        const lineH = 16.2;
+        const fSize = BODY_FONT_SIZE;
+        const lineH = BODY_LINE_HEIGHT;
         const lines = wrapLines(blk.text, font, fSize, contentW);
         for (const ln of lines) {
           ensureSpace(lineH);
@@ -471,11 +753,14 @@
             y,
             size: fSize,
             font,
-            color: rgb(0.12, 0.12, 0.14)
+            color: rgb(0.1, 0.1, 0.12)
           });
           y -= lineH;
         }
-        y -= 5;
+        // En poésie : pas d'espace supplémentaire entre deux vers d'une même strophe ; en prose : 6.5 pt entre paragraphes
+        if (!blk.isVerse) {
+          y -= 6.5;
+        }
       }
     }
 
@@ -489,25 +774,15 @@
     const { rgb } = global.PDFLib;
     const page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
 
-    // Cadre éditorial fin (double filet classique)
     page.drawRectangle({
-      x: 38,
-      y: 38,
-      width: A4_WIDTH - 76,
-      height: A4_HEIGHT - 76,
-      borderColor: rgb(0.22, 0.22, 0.26),
-      borderWidth: 1.1
+      x: 38, y: 38, width: A4_WIDTH - 76, height: A4_HEIGHT - 76,
+      borderColor: rgb(0.22, 0.22, 0.26), borderWidth: 1.1
     });
     page.drawRectangle({
-      x: 44,
-      y: 44,
-      width: A4_WIDTH - 88,
-      height: A4_HEIGHT - 88,
-      borderColor: rgb(0.68, 0.68, 0.72),
-      borderWidth: 0.45
+      x: 44, y: 44, width: A4_WIDTH - 88, height: A4_HEIGHT - 88,
+      borderColor: rgb(0.68, 0.68, 0.72), borderWidth: 0.45
     });
 
-    // Surtitre : nom du site
     const siteUpper = sanitizeTextForFont((meta.siteTitle || "L'antre du caddrillage").toUpperCase(), fonts.regular);
     const sw = fonts.regular.widthOfTextAtSize(siteUpper, 12.5);
     page.drawText(siteUpper, {
@@ -518,7 +793,6 @@
       color: rgb(0.35, 0.35, 0.4)
     });
 
-    // Filet supérieur
     page.drawLine({
       start: { x: A4_WIDTH / 2 - 54, y: A4_HEIGHT - 190 },
       end: { x: A4_WIDTH / 2 + 54, y: A4_HEIGHT - 190 },
@@ -526,7 +800,6 @@
       color: rgb(0.45, 0.45, 0.5)
     });
 
-    // Grand titre central
     const mainTitle = sanitizeTextForFont('ŒUVRES COMPLÈTES', fonts.bold);
     const mtw = fonts.bold.widthOfTextAtSize(mainTitle, 34);
     page.drawText(mainTitle, {
@@ -537,7 +810,6 @@
       color: rgb(0.06, 0.06, 0.08)
     });
 
-    // Sous-titre
     const taglineLines = wrapLines(
       meta.siteTagline || "Recueil intégral d'écrits, fictions et poésies",
       fonts.italic,
@@ -557,7 +829,6 @@
       ty -= 20;
     }
 
-    // Filet central
     page.drawLine({
       start: { x: A4_WIDTH / 2 - 70, y: ty - 14 },
       end: { x: A4_WIDTH / 2 + 70, y: ty - 14 },
@@ -565,29 +836,27 @@
       color: rgb(0.68, 0.68, 0.72)
     });
 
-    // Liste discrète des sections incluses
     const sectionsLabel = meta.sectionNames.join('  ·  ');
-    const secLines = wrapLines(sectionsLabel, fonts.regular, 10.5, A4_WIDTH - 170);
+    const secLines = wrapLines(sectionsLabel, fonts.regular, 11, A4_WIDTH - 160);
     let sy = ty - 42;
     for (const sl of secLines) {
-      const slw = fonts.regular.widthOfTextAtSize(sl, 10.5);
+      const slw = fonts.regular.widthOfTextAtSize(sl, 11);
       page.drawText(sl, {
         x: (A4_WIDTH - slw) / 2,
         y: sy,
-        size: 10.5,
+        size: 11,
         font: fonts.regular,
         color: rgb(0.4, 0.4, 0.45)
       });
       sy -= 16;
     }
 
-    // Pied de couverture : date & statistiques
     const footer1 = sanitizeTextForFont(`Édition anthologique du ${meta.editionDate}`, fonts.italic);
-    const f1w = fonts.italic.widthOfTextAtSize(footer1, 11);
+    const f1w = fonts.italic.widthOfTextAtSize(footer1, 11.5);
     page.drawText(footer1, {
       x: (A4_WIDTH - f1w) / 2,
       y: 118,
-      size: 11,
+      size: 11.5,
       font: fonts.italic,
       color: rgb(0.35, 0.35, 0.4)
     });
@@ -596,24 +865,23 @@
       `${meta.totalWorks} ${meta.totalWorks > 1 ? 'œuvres rassemblées' : 'œuvre rassemblée'}  •  Ordre chronologique`,
       fonts.regular
     );
-    const f2w = fonts.regular.widthOfTextAtSize(footer2, 10);
+    const f2w = fonts.regular.widthOfTextAtSize(footer2, 10.5);
     page.drawText(footer2, {
       x: (A4_WIDTH - f2w) / 2,
       y: 96,
-      size: 10,
+      size: 10.5,
       font: fonts.regular,
       color: rgb(0.48, 0.48, 0.52)
     });
   }
 
   /**
-   * Dessine une page intercalaire de section (ex: III — NOUVELLES)
+   * Dessine une page intercalaire de section
    */
   function drawSectionDividerPage(pdfDoc, fonts, romanNum, title, itemCount, dateRangeLabel) {
     const { rgb } = global.PDFLib;
     const page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
 
-    // Chiffre romain
     const rom = sanitizeTextForFont(romanNum, fonts.regular);
     const rw = fonts.regular.widthOfTextAtSize(rom, 18);
     page.drawText(rom, {
@@ -624,7 +892,6 @@
       color: rgb(0.45, 0.45, 0.5)
     });
 
-    // Filet
     page.drawLine({
       start: { x: A4_WIDTH / 2 - 36, y: A4_HEIGHT / 2 + 44 },
       end: { x: A4_WIDTH / 2 + 36, y: A4_HEIGHT / 2 + 44 },
@@ -632,7 +899,6 @@
       color: rgb(0.65, 0.65, 0.7)
     });
 
-    // Titre de section
     const upTitle = sanitizeTextForFont(title.toUpperCase(), fonts.bold);
     const tSize = upTitle.length > 22 ? 23 : 27;
     const tw = fonts.bold.widthOfTextAtSize(upTitle, tSize);
@@ -644,7 +910,6 @@
       color: rgb(0.08, 0.08, 0.1)
     });
 
-    // Sous-info : nombre d'écrits & période
     const subParts = [`${itemCount} ${itemCount > 1 ? 'textes' : 'texte'}`];
     if (dateRangeLabel) subParts.push(dateRangeLabel);
     const sub = sanitizeTextForFont(subParts.join('  —  '), fonts.italic);
@@ -661,7 +926,7 @@
   }
 
   /**
-   * Ajoute une annotation de lien interne cliquable dans le PDF (du Sommaire vers une page cible)
+   * Ajoute une annotation de lien interne cliquable dans le PDF
    */
   function addInternalPageLink(pdfDoc, sourcePage, targetPageRef, rect) {
     try {
@@ -697,9 +962,7 @@
         sourcePage.node.set(PDFName.of('Annots'), annots);
       }
       annots.push(linkRef);
-    } catch (e) {
-      // Non bloquant
-    }
+    } catch (_) {}
   }
 
   /**
@@ -722,14 +985,12 @@
         if (!secPage) continue;
 
         const childRefs = [];
-        const children = sec.children || [];
-        for (const ch of children) {
+        for (const ch of (sec.children || [])) {
           const chPage = pages[ch.pageIndex];
           if (!chPage) continue;
           childRefs.push({ ref: context.nextRef(), title: ch.title, pageRef: chPage.ref });
         }
 
-        // Enregistrer les enfants de la section
         for (let i = 0; i < childRefs.length; i++) {
           const item = childRefs[i];
           const dest = PDFArray.withContext(context);
@@ -745,12 +1006,7 @@
           context.assign(item.ref, context.obj(dictObj));
         }
 
-        topRefs.push({
-          ref: secRef,
-          title: sec.title,
-          pageRef: secPage.ref,
-          childRefs
-        });
+        topRefs.push({ ref: secRef, title: sec.title, pageRef: secPage.ref, childRefs });
         totalVisibleCount += 1 + childRefs.length;
       }
 
@@ -805,14 +1061,12 @@
 
     for (const url of candidates) {
       if (!url) continue;
-      // 1. Cache IndexedDB éventuel
       if (helpers.dbGetCachedFile) {
         try {
           const cached = await helpers.dbGetCachedFile(url);
           if (cached && cached.size > 0) return cached;
         } catch (_) {}
       }
-      // 2. Fetch local ou distant
       try {
         const resp = await fetch(url);
         if (resp.ok) {
@@ -848,42 +1102,30 @@
 
     // 1. Classer les écrits dans les sections (exclut Atelier et sites HTML)
     const buckets = new Map();
-    for (const def of SECTION_DEFS) {
-      buckets.set(def.key, []);
-    }
+    for (const def of SECTION_DEFS) buckets.set(def.key, []);
 
     for (const w of writings) {
       if (!w) continue;
       const isAbandoned = helpers.isWritingAbandoned ? Boolean(helpers.isWritingAbandoned(w)) : Boolean(w.isAbandoned);
       const isWorkshop = !isAbandoned && (helpers.isWritingInWorkshop ? Boolean(helpers.isWritingInWorkshop(w)) : Boolean(w.isWorkshop));
-
-      // Exclure les Projets en cours (Atelier)
       if (isWorkshop) continue;
 
-      // Exclure les sites Internet HTML / ZIP de la catégorie Autre
       const isHtmlZip = helpers.isHtmlSiteZipDocument ? Boolean(helpers.isHtmlSiteZipDocument(w)) : false;
       const isHtml = helpers.isHtmlDocument ? Boolean(helpers.isHtmlDocument(w)) : false;
-      if (w.category !== 'fiction-interactive' && (isHtmlZip || isHtml)) {
-        continue;
-      }
+      if (w.category !== 'fiction-interactive' && (isHtmlZip || isHtml)) continue;
 
-      if (isAbandoned) {
-        buckets.get('abandoned').push(w);
-      } else if (buckets.has(w.category)) {
-        buckets.get(w.category).push(w);
-      } else {
-        buckets.get('autre').push(w);
-      }
+      if (isAbandoned) buckets.get('abandoned').push(w);
+      else if (buckets.has(w.category)) buckets.get(w.category).push(w);
+      else buckets.get('autre').push(w);
     }
 
-    // 2. Trier chaque section en ordre anthologique (du plus ancien au plus récent)
+    // 2. Tri anthologique (du plus ancien au plus récent)
     const activeSections = [];
     for (const def of SECTION_DEFS) {
       const list = buckets.get(def.key) || [];
       if (list.length === 0) continue;
 
       list.sort((a, b) => {
-        // Pour la date d'origine, prendre la date du 1er jet si disponible, sinon displayDate
         let dateA = a.displayDate;
         let dateB = b.displayDate;
         if (helpers.getWritingDrafts && a.category !== 'poesie' && a.category !== 'fiction-interactive') {
@@ -913,23 +1155,21 @@
       throw new Error('Aucun écrit éligible à inclure dans le recueil.');
     }
 
-    // 3. Initialiser le PDF final & les polices Unicode Garamond
+    // 3. Initialiser le PDF final & charger Calibri (Carlito)
     const { PDFDocument, rgb } = global.PDFLib;
     const pdfDoc = await PDFDocument.create();
     const siteTitle = settings.siteTitle || "L'antre du caddrillage";
     const siteTagline = settings.siteTagline || "Recueil d'écrits, fictions et pensées littéraires";
     const editionDate = new Date().toLocaleDateString('fr-FR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
+      day: 'numeric', month: 'long', year: 'numeric'
     });
 
     pdfDoc.setTitle(`${siteTitle} — Œuvres complètes`);
     pdfDoc.setAuthor(siteTitle);
-    pdfDoc.setSubject('Anthologie complète générée dynamiquement');
+    pdfDoc.setSubject('Anthologie complète générée dynamiquement (Calibri 12)');
     pdfDoc.setCreationDate(new Date());
 
-    onProgress('Chargement des polices typographiques…');
+    onProgress('Chargement de la police Calibri…');
     const fonts = await loadAnthologyFonts(pdfDoc);
 
     // 4. Page de couverture
@@ -944,13 +1184,13 @@
     const outlineTree = [];
     outlineTree.push({ title: 'Couverture', pageIndex: 0, children: [] });
 
-    // 5. Avant-propos (texte "À propos")
+    // 5. Avant-propos
     const aboutText = String(settings.aboutText || '').trim();
     if (aboutText) {
       const aboutStartIdx = pdfDoc.getPageCount();
       const aboutBlocks = aboutText.split(/\n{2,}/).map(p => ({
         type: 'paragraph',
-        text: p.replace(/\n/g, '\n').trim(),
+        text: p.trim(),
         bold: false,
         italic: false,
         align: 'left'
@@ -959,9 +1199,7 @@
       outlineTree.push({ title: 'Avant-propos', pageIndex: aboutStartIdx, children: [] });
     }
 
-    // 6. Réserver exactement le nombre de pages nécessaires pour le Sommaire paginé
-    // Calcul précis de la hauteur du sommaire :
-    // Chaque section = ~32 pt, chaque entrée = ~17 pt. Hauteur utile page 1 = 620 pt, pages suivantes = 685 pt.
+    // 6. Réserver les pages exactes du Sommaire (avec protection anti-orphelin)
     const tocEntriesPlan = [];
     for (const sec of activeSections) {
       tocEntriesPlan.push({ kind: 'section', section: sec });
@@ -992,7 +1230,7 @@
     }
     outlineTree.push({ title: 'Sommaire', pageIndex: tocStartIdx, children: [] });
 
-    // 7. Fusion & composition de toutes les sections
+    // 7. Composition de toutes les sections
     const sectionStartPages = new Map();
     const itemStartPages = new Map();
     const includedItemIds = new Set();
@@ -1003,7 +1241,6 @@
       const secStartIdx = pdfDoc.getPageCount();
       sectionStartPages.set(sec.key, secStartIdx);
 
-      // Période couverte par la section
       const years = sec.items
         .map(w => {
           const m = String(w.displayDate || '').match(/(19\d{2}|20\d{2})/);
@@ -1027,8 +1264,7 @@
       for (const w of sec.items) {
         processedCount++;
         const shortTitle = (w.title || 'Sans titre').slice(0, 42);
-        onProgress(`Assemblage (${processedCount}/${totalWorks}) : ${shortTitle}…`);
-        // Céder la main au thread UI pour garder la progression fluide
+        onProgress(`Mise en page (${processedCount}/${totalWorks}) : ${shortTitle}…`);
         await new Promise(r => setTimeout(r, 0));
 
         const itemPageStart = pdfDoc.getPageCount();
@@ -1036,12 +1272,12 @@
 
         try {
           if (w.category === 'fiction-interactive') {
+            // Fiction interactive : reprendre directement le PDF original tel quel
             const bookBlob = await resolveInteractivePdfBlob(w, helpers);
             if (bookBlob) {
               const buf = await bookBlob.arrayBuffer();
               const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
               const pageIndices = srcPdf.getPageIndices();
-              // Copier par paquets de 50 pages pour éviter de figer l'UI sur un gros livre (ex: 380 pages)
               for (let start = 0; start < pageIndices.length; start += 50) {
                 const slice = pageIndices.slice(start, start + 50);
                 const copied = await pdfDoc.copyPages(srcPdf, slice);
@@ -1056,7 +1292,7 @@
               skippedItems.push(`${w.title} (PDF non trouvé)`);
             }
           } else {
-            // Sélectionner le dernier jet pour les écrits en prose à jets multiples
+            // Dernier jet pour les récits en prose à jets multiples
             let activeDraft = null;
             if (helpers.isProseDraftEligible && helpers.isProseDraftEligible(w) && helpers.getWritingDrafts) {
               const drafts = helpers.getWritingDrafts(w);
@@ -1073,100 +1309,45 @@
               ? Boolean(helpers.isOdtDocument(w, activeDraft))
               : String((activeDraft && activeDraft.pdfFileName) || w.pdfFileName || '').toLowerCase().endsWith('.odt');
 
+            const abNote = (sec.key === 'abandoned' && helpers.getWritingAbandonedNote)
+              ? helpers.getWritingAbandonedNote(w)
+              : '';
+            const metaParts = [];
+            if (w.displayDate) metaParts.push(w.displayDate);
+            if (sec.key === 'abandoned') metaParts.push('Projet abandonné');
+            const metaLine = metaParts.join('  •  ');
+
             if (blob && isOdt) {
               const buf = await blob.arrayBuffer();
-              const blocks = await parseOdtBufferToBlocks(buf);
-              const abNote = (sec.key === 'abandoned' && helpers.getWritingAbandonedNote)
-                ? helpers.getWritingAbandonedNote(w)
-                : '';
-              const metaParts = [];
-              if (w.displayDate) metaParts.push(w.displayDate);
-              if (sec.key === 'abandoned') metaParts.push('Projet abandonné');
-              addedPages = renderTextBlocksToPages(pdfDoc, fonts, w.title || 'Sans titre', metaParts.join('  •  '), abNote, blocks);
-            } else if (blob && w.category === 'poesie') {
-              // Poésies : garder le PDF original tel quel, en ajoutant le titre en haut s'il n'y figure pas déjà
-              const buf = await blob.arrayBuffer();
-              const info = await inspectPoetryPdfFirstPage(buf, w.title || '');
-              const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
-              const srcPages = srcPdf.getPages();
-
-              if (srcPages.length > 0) {
-                if (info.hasTitle) {
-                  const copied = await pdfDoc.copyPages(srcPdf, srcPdf.getPageIndices());
-                  for (const cp of copied) pdfDoc.addPage(cp);
-                  addedPages = copied.length;
-                } else {
-                  // Page 1 : incruster le PDF original + ajouter le titre proprement en haut
-                  const srcFirst = srcPages[0];
-                  const { width: sw, height: sh } = srcFirst.getSize();
-                  const embeddedFirst = await pdfDoc.embedPage(srcFirst);
-                  const destPage = pdfDoc.addPage([sw, sh]);
-
-                  const titleText = sanitizeTextForFont(w.title || 'Sans titre', fonts.bold);
-                  const titleFontSize = 15.5;
-                  const titleLines = wrapLines(titleText, fonts.bold, titleFontSize, sw - 120);
-                  const headerBlockH = titleLines.length * 19 + 24;
-
-                  if (info.topMargin >= headerBlockH + 22) {
-                    // Assez de marge blanche en haut : dessiner la page originale telle quelle + titre au-dessus
-                    destPage.drawPage(embeddedFirst, { x: 0, y: 0, width: sw, height: sh });
-                  } else {
-                    // Décaler légèrement vers le bas avec micro-échelle sécurisée pour ne jamais rogner le bas
-                    const shiftNeeded = Math.min(54, (headerBlockH + 26) - info.topMargin);
-                    const scale = Math.max(0.90, (sh - shiftNeeded - 20) / sh);
-                    const drawW = sw * scale;
-                    const drawH = sh * scale;
-                    const drawX = (sw - drawW) / 2;
-                    const drawY = Math.max(18, sh - headerBlockH - 22 - drawH);
-                    destPage.drawPage(embeddedFirst, { x: drawX, y: drawY, width: drawW, height: drawH });
-                  }
-
-                  let ty = sh - 44;
-                  for (const tl of titleLines) {
-                    const tlw = fonts.bold.widthOfTextAtSize(tl, titleFontSize);
-                    destPage.drawText(tl, {
-                      x: (sw - tlw) / 2,
-                      y: ty,
-                      size: titleFontSize,
-                      font: fonts.bold,
-                      color: rgb(0.08, 0.08, 0.1)
-                    });
-                    ty -= 19;
-                  }
-                  // Filet discret sous le titre
-                  destPage.drawLine({
-                    start: { x: sw / 2 - 34, y: ty + 6 },
-                    end: { x: sw / 2 + 34, y: ty + 6 },
-                    thickness: 0.55,
-                    color: rgb(0.62, 0.62, 0.68)
-                  });
-
-                  addedPages = 1;
-                  if (srcPages.length > 1) {
-                    const restIndices = srcPdf.getPageIndices().slice(1);
-                    const restCopied = await pdfDoc.copyPages(srcPdf, restIndices);
-                    for (const cp of restCopied) pdfDoc.addPage(cp);
-                    addedPages += restCopied.length;
-                  }
-                }
-              }
+              const blocks = await parseOdtBufferToBlocks(buf, w.title || '');
+              addedPages = renderTextBlocksToPages(pdfDoc, fonts, w.title || 'Sans titre', metaLine, abNote, blocks);
             } else if (blob) {
-              // PDF standard (Roman, Nouvelle longue, Nouvelle, Autre PDF, Abandonné PDF)
+              // Extraction texte structuré depuis PDF -> recomposition uniforme Calibri 12 + Titre en tête !
               const buf = await blob.arrayBuffer();
-              const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
-              const copied = await pdfDoc.copyPages(srcPdf, srcPdf.getPageIndices());
-              for (const cp of copied) pdfDoc.addPage(cp);
-              addedPages = copied.length;
+              const blocks = await extractPdfToBlocks(buf, {
+                isPoetry: w.category === 'poesie',
+                title: w.title || ''
+              });
+
+              if (blocks && blocks.length > 0) {
+                addedPages = renderTextBlocksToPages(pdfDoc, fonts, w.title || 'Sans titre', metaLine, abNote, blocks);
+              } else {
+                // Fallback si le PDF est purement scanné / image sans couche texte (ou si pdf.js indisponible)
+                const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+                const copied = await pdfDoc.copyPages(srcPdf, srcPdf.getPageIndices());
+                for (const cp of copied) pdfDoc.addPage(cp);
+                addedPages = copied.length;
+              }
             } else if (w.category === 'poesie' && (w.poetryText || w.summary)) {
-              // Fallback texte si une poésie n'a pas de fichier PDF
               const blocks = String(w.poetryText || w.summary).split('\n').map(l => ({
                 type: 'paragraph',
                 text: l.trimEnd(),
                 bold: false,
                 italic: false,
-                align: 'left'
+                align: 'left',
+                isVerse: true
               }));
-              addedPages = renderTextBlocksToPages(pdfDoc, fonts, w.title || 'Sans titre', w.displayDate || '', '', blocks);
+              addedPages = renderTextBlocksToPages(pdfDoc, fonts, w.title || 'Sans titre', metaLine, '', blocks);
             } else {
               skippedItems.push(`${w.title} (fichier indisponible)`);
             }
@@ -1189,7 +1370,7 @@
       outlineTree.push(secOutline);
     }
 
-    // 8. Remplir les pages réservées du Sommaire avec les vrais numéros de page + liens cliquables
+    // 8. Remplir le Sommaire avec vrais numéros de page + liens internes cliquables
     onProgress('Génération du sommaire paginé et des signets…');
     const allPages = pdfDoc.getPages();
     const tocMarginX = 62;
@@ -1197,7 +1378,7 @@
 
     let tocIdx = 0;
     let tocPage = tocPages[0];
-    let ty = A4_HEIGHT - 74;
+    let ty = A4_HEIGHT - 122;
 
     const drawTocHeader = (p, continued) => {
       const hdr = sanitizeTextForFont(continued ? 'SOMMAIRE (SUITE)' : 'SOMMAIRE', fonts.bold);
@@ -1218,7 +1399,6 @@
     };
 
     drawTocHeader(tocPage, false);
-    ty = A4_HEIGHT - 122;
 
     for (const row of tocEntriesPlan) {
       const needed = row.kind === 'section' ? 54 : 17.5;
@@ -1229,7 +1409,6 @@
           drawTocHeader(tocPage, true);
           ty = A4_HEIGHT - 108;
         } else {
-          // Sécurité au cas où l'estimation aurait été courte d'une ligne
           break;
         }
       }
@@ -1258,10 +1437,7 @@
           });
           if (allPages[pIdx]) {
             addInternalPageLink(pdfDoc, tocPage, allPages[pIdx].ref, {
-              x: tocMarginX,
-              y: ty - 3,
-              width: tocRightX - tocMarginX,
-              height: 15
+              x: tocMarginX, y: ty - 3, width: tocRightX - tocMarginX, height: 15
             });
           }
         }
@@ -1275,29 +1451,24 @@
         const numW = fonts.regular.widthOfTextAtSize(pageNumStr, 10);
         const maxTitleW = (tocRightX - tocMarginX - 12) - numW - 34;
 
-        const titleDisplay = truncateToWidth(`${w.title || 'Sans titre'}${dateSuffix}`, fonts.regular, 10.3, maxTitleW);
-        const titleW = fonts.regular.widthOfTextAtSize(titleDisplay, 10.3);
+        const titleDisplay = truncateToWidth(`${w.title || 'Sans titre'}${dateSuffix}`, fonts.regular, 10.5, maxTitleW);
+        const titleW = fonts.regular.widthOfTextAtSize(titleDisplay, 10.5);
 
         tocPage.drawText(titleDisplay, {
           x: tocMarginX + 12,
           y: ty,
-          size: 10.3,
+          size: 10.5,
           font: fonts.regular,
           color: rgb(0.16, 0.16, 0.2)
         });
 
-        // Pointillés conducteurs discrets entre titre et numéro de page
         const dotsStart = tocMarginX + 12 + titleW + 6;
         const dotsEnd = tocRightX - numW - 8;
         if (dotsEnd > dotsStart + 8) {
           let dx = dotsStart;
           while (dx < dotsEnd) {
             tocPage.drawText('.', {
-              x: dx,
-              y: ty,
-              size: 9.5,
-              font: fonts.regular,
-              color: rgb(0.68, 0.68, 0.72)
+              x: dx, y: ty, size: 9.5, font: fonts.regular, color: rgb(0.68, 0.68, 0.72)
             });
             dx += 5.5;
           }
@@ -1313,10 +1484,7 @@
 
         if (pIdx !== undefined && allPages[pIdx]) {
           addInternalPageLink(pdfDoc, tocPage, allPages[pIdx].ref, {
-            x: tocMarginX + 10,
-            y: ty - 3,
-            width: tocRightX - tocMarginX - 10,
-            height: 14
+            x: tocMarginX + 10, y: ty - 3, width: tocRightX - tocMarginX - 10, height: 14
           });
         }
         ty -= 17;
@@ -1331,17 +1499,17 @@
       const p = finalPages[i];
       const { width: pw } = p.getSize();
       const label = `${i + 1}`;
-      const lw = fonts.regular.widthOfTextAtSize(label, 9);
+      const lw = fonts.regular.widthOfTextAtSize(label, 9.5);
       p.drawText(label, {
         x: (pw - lw) / 2,
         y: 16,
-        size: 9,
+        size: 9.5,
         font: fonts.regular,
         color: rgb(0.45, 0.45, 0.5)
       });
     }
 
-    // 10. Signets PDF (sidebar Aperçu / Acrobat)
+    // 10. Signets PDF
     buildPdfOutlines(pdfDoc, outlineTree);
 
     onProgress('Finalisation du fichier PDF…');
