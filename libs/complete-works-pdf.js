@@ -81,17 +81,17 @@
       .replace(/\r\n/g, '\n')
       .replace(/\r/g, '\n')
       .replace(/\t/g, '    ')
-      .replace(/\u00a0/g, ' ')
-      .replace(/\u202f/g, ' ')
-      .replace(/\u2009/g, ' ')
-      .replace(/\u200b/g, '');
+      .replace(/[\u00a0\u202f\u2009\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u200a]/g, ' ')
+      .replace(/[\u200b\u200c\u200d\ufeff\ufe0e\ufe0f]/g, '')
+      .replace(/\u2010|\u2011|\u2012/g, '-')
+      .replace(/\u2192/g, '->')
+      .replace(/\u2190/g, '<-')
+      .replace(/[\uD800-\uDFFF]/g, '');
     if (!font) return str;
-    // Fast check: try encoding whole string first
     try {
       font.encodeText(str.replace(/\n/g, ' '));
       return str;
     } catch (_) {
-      // Filter char-by-char to remove emojis/unsupported symbols cleanly
       let safe = '';
       for (const ch of str) {
         if (ch === '\n') {
@@ -102,7 +102,7 @@
           font.encodeText(ch);
           safe += ch;
         } catch (__) {
-          // Skip unsupported glyph (e.g. emoji)
+          // Ignorer tout glyphe hors WinAnsi (ex: emojis)
         }
       }
       return safe;
@@ -154,31 +154,8 @@
 
   async function loadAnthologyFonts(pdfDoc) {
     const { StandardFonts } = global.PDFLib;
-    if (global.fontkit && typeof pdfDoc.registerFontkit === 'function') {
-      try {
-        pdfDoc.registerFontkit(global.fontkit);
-        const [regResp, boldResp, italResp] = await Promise.all([
-          fetch('libs/fonts/Serif-Regular.ttf'),
-          fetch('libs/fonts/Serif-Bold.ttf'),
-          fetch('libs/fonts/Serif-Italic.ttf')
-        ]);
-        if (regResp.ok && boldResp.ok && italResp.ok) {
-          const [regBuf, boldBuf, italBuf] = await Promise.all([
-            regResp.arrayBuffer(),
-            boldResp.arrayBuffer(),
-            italResp.arrayBuffer()
-          ]);
-          const [regular, bold, italic] = await Promise.all([
-            pdfDoc.embedFont(regBuf, { subset: true }),
-            pdfDoc.embedFont(boldBuf, { subset: true }),
-            pdfDoc.embedFont(italBuf, { subset: true })
-          ]);
-          return { regular, bold, italic, isCustom: true };
-        }
-      } catch (e) {
-        console.warn('Fallback sur polices PDF standard (TimesRoman) :', e);
-      }
-    }
+    // Polices PDF natives Times-Roman (encodage WinAnsi natif : 100 % des accents français,
+    // œ/Œ, « », —, …, ’ — rendu irréprochable sur Aperçu, Acrobat et navigateurs sans aucun bug de subsetting)
     const [regular, bold, italic] = await Promise.all([
       pdfDoc.embedFont(StandardFonts.TimesRoman),
       pdfDoc.embedFont(StandardFonts.TimesRomanBold),
@@ -997,12 +974,12 @@
       let pagesNeeded = 1;
       let y = A4_HEIGHT - 122;
       for (const row of tocEntriesPlan) {
-        const needed = row.kind === 'section' ? 32 : 17.5;
+        const needed = row.kind === 'section' ? 54 : 17.5;
         if (y - needed < 64) {
           pagesNeeded++;
           y = A4_HEIGHT - 108;
         }
-        y -= needed;
+        y -= (row.kind === 'section' ? 30 : 17);
       }
       return pagesNeeded;
     };
@@ -1244,7 +1221,7 @@
     ty = A4_HEIGHT - 122;
 
     for (const row of tocEntriesPlan) {
-      const needed = row.kind === 'section' ? 34 : 17.5;
+      const needed = row.kind === 'section' ? 54 : 17.5;
       if (ty - needed < 62) {
         tocIdx++;
         if (tocIdx < tocPages.length) {
