@@ -42,7 +42,7 @@ static void writeAllBytes(int fd, const uint8_t *bytes, size_t len) {
     }
 }
 
-@interface AppDelegate : NSObject <NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate>
+@interface AppDelegate : NSObject <NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate>
 @property (strong, nonatomic) NSWindow *window;
 @property (strong, nonatomic) WKWebView *webView;
 @property (assign, nonatomic) int serverFd;
@@ -341,6 +341,13 @@ static void writeAllBytes(int fd, const uint8_t *bytes, size_t len) {
 #pragma mark - WKNavigationDelegate
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    if (@available(macOS 11.3, *)) {
+        if (navigationAction.shouldPerformDownload) {
+            decisionHandler(WKNavigationActionPolicyDownload);
+            return;
+        }
+    }
+
     NSURL *targetURL = navigationAction.request.URL;
 
     if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
@@ -353,6 +360,46 @@ static void writeAllBytes(int fd, const uint8_t *bytes, size_t len) {
         }
     }
     decisionHandler(WKNavigationActionPolicyAllow);
+}
+
+- (void)webView:(WKWebView *)webView navigationAction:(WKNavigationAction *)navigationAction didBecomeDownload:(WKDownload *)download API_AVAILABLE(macos(11.3)) {
+    download.delegate = self;
+}
+
+- (void)webView:(WKWebView *)webView navigationResponse:(WKNavigationResponse *)navigationResponse didBecomeDownload:(WKDownload *)download API_AVAILABLE(macos(11.3)) {
+    download.delegate = self;
+}
+
+#pragma mark - WKDownloadDelegate
+
+- (void)download:(WKDownload *)download decideDestinationUsingResponse:(NSURLResponse *)response suggestedFilename:(NSString *)suggestedFilename completionHandler:(void (^)(NSURL * _Nullable destination))completionHandler API_AVAILABLE(macos(11.3)) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSSavePanel *panel = [NSSavePanel savePanel];
+        panel.canCreateDirectories = YES;
+        panel.nameFieldStringValue = (suggestedFilename && suggestedFilename.length > 0) ? suggestedFilename : @"document.pdf";
+        NSArray *dlDirs = NSSearchPathForDirectoriesInDomains(NSDownloadsDirectory, NSUserDomainMask, YES);
+        if (dlDirs.count > 0) {
+            panel.directoryURL = [NSURL fileURLWithPath:dlDirs[0]];
+        }
+        [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+            if (result == NSModalResponseOK && panel.URL) {
+                if ([[NSFileManager defaultManager] fileExistsAtPath:panel.URL.path]) {
+                    [[NSFileManager defaultManager] removeItemAtURL:panel.URL error:nil];
+                }
+                completionHandler(panel.URL);
+            } else {
+                completionHandler(nil);
+            }
+        }];
+    });
+}
+
+- (void)downloadDidFinish:(WKDownload *)download API_AVAILABLE(macos(11.3)) {
+    // Téléchargement terminé proprement
+}
+
+- (void)download:(WKDownload *)download didFailWithError:(NSError *)error resumeData:(NSData *)resumeData API_AVAILABLE(macos(11.3)) {
+    NSLog(@"WKDownload error: %@", error);
 }
 
 // Support des liens avec target="_blank"

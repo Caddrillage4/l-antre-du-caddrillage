@@ -515,6 +515,13 @@
                     <input type="url" id="pubAppAndroidUrl" class="form-input" placeholder="Lien direct (ex: https://.../fiction_android.apk)" style="margin-bottom: 6px;">
                     <input type="file" id="pubAppAndroidFile" accept=".apk" class="form-input" style="font-size: 0.82rem;">
                   </div>
+                  <div>
+                    <label class="form-sublabel" for="pubAppPdfUrl" style="display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px;">
+                      <span>📖</span> Version Livre PDF (.pdf ou URL directe — affiché sur la carte &amp; inclus dans les Œuvres complètes)
+                    </label>
+                    <input type="text" id="pubAppPdfUrl" class="form-input" placeholder="Lien direct ou fichier local (ex: Mille_et_une_raisons_de_ne_jamais_ecrire.pdf)" style="margin-bottom: 6px;">
+                    <input type="file" id="pubAppPdfFile" accept="application/pdf,.pdf" class="form-input" style="font-size: 0.82rem;">
+                  </div>
                 </div>
               </div>
             </div>
@@ -678,12 +685,18 @@
 
               <!-- Zone d'exportation de l'ensemble des écrits -->
               <div class="admin-export-area">
-                <button type="button" class="btn-export-all" id="btnExportAllArchive" title="Télécharger tous les écrits dans une archive ZIP">
-                  <span class="export-icon">📦</span>
-                  <span id="exportAllBtnText">Exporter tous les écrits (.zip)</span>
-                </button>
+                <div class="admin-export-buttons-row">
+                  <button type="button" class="btn-export-all btn-export-complete-pdf" id="btnExportCompleteWorksPdf" title="Générer un recueil anthologique complet au format PDF">
+                    <span class="export-icon">📚</span>
+                    <span id="exportCompletePdfBtnText">Exporter tout sous Œuvres complètes.pdf</span>
+                  </button>
+                  <button type="button" class="btn-export-all" id="btnExportAllArchive" title="Télécharger tous les écrits dans une archive ZIP">
+                    <span class="export-icon">📦</span>
+                    <span id="exportAllBtnText">Exporter tous les écrits (.zip)</span>
+                  </button>
+                </div>
                 <p class="export-hint">
-                  Télécharge une archive ZIP classée par catégories (Nouvelles, Nouvelles longues, Romans, Poésies, Fictions interactives), avec un sous-dossier par récit contenant l'ensemble de ses jets (Jet 1, Jet 2...).
+                  <strong>Œuvres complètes.pdf</strong> génère dynamiquement un recueil anthologique paginé (couverture, avant-propos, sommaire cliquable, Romans, Nouvelles longues, Nouvelles, Poésies, Fictions interactives PDF, Autres et Projets abandonnés — hors Atelier &amp; sites web). L'<strong>archive ZIP</strong> sauvegarde l'ensemble des fichiers sources et jets.
                 </p>
               </div>
             </div>
@@ -1694,6 +1707,14 @@
                   <input type="file" id="editAppAndroidFile" accept=".apk" class="form-input" style="font-size: 0.82rem;">
                   <div class="form-hint" id="editCurrentAppAndroidInfo" style="margin-top: 2px;"></div>
                 </div>
+                <div>
+                  <label class="form-sublabel" for="editAppPdfUrl" style="display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 4px;">
+                    <span>📖</span> Version Livre PDF (.pdf ou URL directe — carte &amp; Œuvres complètes)
+                  </label>
+                  <input type="text" id="editAppPdfUrl" class="form-input" placeholder="Lien direct ou fichier local (ex: Mille_et_une_raisons_de_ne_jamais_ecrire.pdf)" style="margin-bottom: 6px;">
+                  <input type="file" id="editAppPdfFile" accept="application/pdf,.pdf" class="form-input" style="font-size: 0.82rem;">
+                  <div class="form-hint" id="editCurrentAppPdfInfo" style="margin-top: 2px;"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -2387,6 +2408,10 @@
       document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>');
     }
   </script>
+
+  <script src="libs/pdf-lib.min.js"></script>
+  <script src="libs/fontkit.umd.min.js"></script>
+  <script src="libs/complete-works-pdf.js"></script>
 
   <!-- Logique applicative JavaScript -->
   <script src="app.js"></script>

@@ -3511,6 +3511,45 @@ async function refreshShowcase() {
         });
       }
 
+      const dlBookPdfBtn = document.getElementById(`btn-dl-book-pdf-${w.id}`);
+      if (dlBookPdfBtn) {
+        dlBookPdfBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const apps = getWritingAppReleases(w);
+          if (!apps || !apps.pdfBookUrl) return;
+          const origHtml = dlBookPdfBtn.innerHTML;
+          dlBookPdfBtn.disabled = true;
+          try {
+            const resp = await fetch(apps.pdfBookUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const blob = await resp.blob();
+            const safeTitle = String(w.title || 'Livre').replace(/[/\\?%*:|"<>]/g, '_').trim();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${safeTitle}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+              if (a.parentNode) a.parentNode.removeChild(a);
+              URL.revokeObjectURL(url);
+            }, 4000);
+          } catch (err) {
+            // Fallback lien direct si fetch cross-origin bloqué
+            const a = document.createElement('a');
+            a.href = apps.pdfBookUrl;
+            a.download = `${String(w.title || 'Livre').replace(/[/\\?%*:|"<>]/g, '_').trim()}.pdf`;
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+          } finally {
+            dlBookPdfBtn.disabled = false;
+            dlBookPdfBtn.innerHTML = origHtml;
+          }
+        });
+      }
+
       const appsToggleBtn = document.getElementById(`btn-apps-toggle-${w.id}`);
       const appsDrawer = document.getElementById(`apps-drawer-${w.id}`);
       if (appsToggleBtn && appsDrawer) {
@@ -4858,12 +4897,13 @@ function getWritingAppReleases(writing) {
   const merged = { ...(fromSettings || {}), ...(fromLocal || {}), ...(fromWriting || {}) };
 
   // Fallback direct pour Projet Pelfort (Démo) / Mille et une raisons
-  if (String(writing.id) === '1793364349676' || (writing.title && writing.title.toLowerCase().includes('pelfort'))) {
+  if (String(writing.id) === '1793364349676' || (writing.title && (writing.title.toLowerCase().includes('pelfort') || writing.title.toLowerCase().includes('mille')))) {
     if (!merged.macUrl) merged.macUrl = 'https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_macOS_Apple_Silicon.dmg';
     if (!merged.macIntelUrl) merged.macIntelUrl = 'https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_macOS_Intel.dmg';
     if (!merged.windowsUrl) merged.windowsUrl = 'https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Windows_Setup.exe';
     if (!merged.windowsPortableUrl) merged.windowsPortableUrl = 'https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Windows_Portable.exe';
     if (!merged.androidUrl) merged.androidUrl = 'https://github.com/Caddrillage4/l-antre-du-caddrillage/releases/download/pelfort-v1.0/Mille_et_une_raisons_Android.apk';
+    if (!merged.pdfBookUrl) merged.pdfBookUrl = 'Mille_et_une_raisons_de_ne_jamais_ecrire.pdf';
   }
 
   return merged;
@@ -5027,6 +5067,17 @@ function renderWritingCard(writing, options = {}) {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
             Applications
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 2px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          ` : ''}
+
+          ${apps.pdfBookUrl ? `
+          <button type="button" class="btn-download" id="btn-dl-book-pdf-${writing.id}" title="Télécharger la version livre PDF imprimable">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Télécharger le PDF
           </button>
           ` : ''}
 
@@ -8737,19 +8788,24 @@ function initPublishForm() {
       }
     }
 
+    const writingId = String(Date.now());
+
     // Traitement des applications exécutables optionnelles (macOS, Windows, Android)
     let appReleases = null;
     if (isInteractive) {
       const pubAppMacUrl = document.getElementById('pubAppMacUrl');
       const pubAppWindowsUrl = document.getElementById('pubAppWindowsUrl');
       const pubAppAndroidUrl = document.getElementById('pubAppAndroidUrl');
+      const pubAppPdfUrl = document.getElementById('pubAppPdfUrl');
       const pubAppMacFile = document.getElementById('pubAppMacFile');
       const pubAppWindowsFile = document.getElementById('pubAppWindowsFile');
       const pubAppAndroidFile = document.getElementById('pubAppAndroidFile');
+      const pubAppPdfFile = document.getElementById('pubAppPdfFile');
 
       let macUrl = pubAppMacUrl ? pubAppMacUrl.value.trim() : '';
       let windowsUrl = pubAppWindowsUrl ? pubAppWindowsUrl.value.trim() : '';
       let androidUrl = pubAppAndroidUrl ? pubAppAndroidUrl.value.trim() : '';
+      let pdfBookUrl = pubAppPdfUrl ? pubAppPdfUrl.value.trim() : '';
 
       if (!macUrl && pubAppMacFile && pubAppMacFile.files && pubAppMacFile.files[0]) {
         const file = pubAppMacFile.files[0];
@@ -8793,16 +8849,30 @@ function initPublishForm() {
         }
       }
 
-      if (macUrl || windowsUrl || androidUrl) {
+      if (!pdfBookUrl && pubAppPdfFile && pubAppPdfFile.files && pubAppPdfFile.files[0]) {
+        const file = pubAppPdfFile.files[0];
+        if (file.size <= 50 * 1024 * 1024) {
+          try {
+            const up = await uploadPdfToSupabase(file, `${writingId}_book_pdf`);
+            pdfBookUrl = up.publicUrl;
+          } catch (e) {
+            console.warn('Erreur upload livre PDF interactif:', e);
+          }
+        } else {
+          showToast(`Le livre PDF (${formatFileSize(file.size)}) dépasse 50 Mo. Veuillez utiliser un lien direct.`, 'warning');
+        }
+      }
+
+      if (macUrl || windowsUrl || androidUrl || pdfBookUrl) {
         appReleases = {};
         if (macUrl) appReleases.macUrl = macUrl;
         if (windowsUrl) appReleases.windowsUrl = windowsUrl;
         if (androidUrl) appReleases.androidUrl = androidUrl;
+        if (pdfBookUrl) appReleases.pdfBookUrl = pdfBookUrl;
       }
     }
 
     const tags = parseTagsString(rawTags);
-    const writingId = String(Date.now());
 
     const writing = {
       id: writingId,
@@ -8881,9 +8951,11 @@ function initPublishForm() {
       if (document.getElementById('pubAppMacUrl')) document.getElementById('pubAppMacUrl').value = '';
       if (document.getElementById('pubAppWindowsUrl')) document.getElementById('pubAppWindowsUrl').value = '';
       if (document.getElementById('pubAppAndroidUrl')) document.getElementById('pubAppAndroidUrl').value = '';
+      if (document.getElementById('pubAppPdfUrl')) document.getElementById('pubAppPdfUrl').value = '';
       if (document.getElementById('pubAppMacFile')) document.getElementById('pubAppMacFile').value = '';
       if (document.getElementById('pubAppWindowsFile')) document.getElementById('pubAppWindowsFile').value = '';
       if (document.getElementById('pubAppAndroidFile')) document.getElementById('pubAppAndroidFile').value = '';
+      if (document.getElementById('pubAppPdfFile')) document.getElementById('pubAppPdfFile').value = '';
       selectedInteractiveData = null;
       selectedPackedSiteFile = null;
       if (pubFolderInput) pubFolderInput.value = '';
@@ -9508,6 +9580,87 @@ function initAdminExport() {
       if (btnText) btnText.textContent = originalText;
     }
   });
+
+  // Bouton d'exportation dynamique « Œuvres complètes.pdf »
+  const btnCompletePdf = document.getElementById('btnExportCompleteWorksPdf');
+  const btnCompletePdfText = document.getElementById('exportCompletePdfBtnText');
+  if (btnCompletePdf) {
+    btnCompletePdf.addEventListener('click', async () => {
+      if (!window.AntreCompleteWorksPdf || !window.PDFLib) {
+        showToast('Module de génération PDF indisponible (libs/pdf-lib.min.js).', '⚠️');
+        return;
+      }
+
+      const origPdfText = btnCompletePdfText ? btnCompletePdfText.textContent : 'Exporter tout sous Œuvres complètes.pdf';
+      btnCompletePdf.disabled = true;
+      btnExport.disabled = true;
+
+      try {
+        if (btnCompletePdfText) btnCompletePdfText.textContent = 'Préparation du recueil…';
+
+        const writings = await dbGetAllWritings();
+        const settings = (typeof getCachedSiteSettings === 'function' ? getCachedSiteSettings() : null) || {};
+        // Garantir le texte À propos le plus récent depuis le DOM / localStorage si besoin
+        const liveAbout = localStorage.getItem('antre_about_text') || settings.aboutText || '';
+        const mergedSettings = {
+          ...settings,
+          siteTitle: localStorage.getItem('antre_site_title') || settings.siteTitle || "L'antre du caddrillage",
+          siteTagline: localStorage.getItem('antre_site_tagline') || settings.siteTagline || "Recueil d'écrits, fictions et pensées littéraires",
+          aboutText: liveAbout
+        };
+
+        const result = await window.AntreCompleteWorksPdf.generate({
+          writings,
+          settings: mergedSettings,
+          onProgress: (msg) => {
+            if (btnCompletePdfText) btnCompletePdfText.textContent = msg;
+          },
+          helpers: {
+            isWritingAbandoned: (typeof isWritingAbandoned === 'function') ? isWritingAbandoned : null,
+            isWritingInWorkshop: (typeof isWritingInWorkshop === 'function') ? isWritingInWorkshop : null,
+            isHtmlSiteZipDocument: (typeof isHtmlSiteZipDocument === 'function') ? isHtmlSiteZipDocument : null,
+            isHtmlDocument: (typeof isHtmlDocument === 'function') ? isHtmlDocument : null,
+            isOdtDocument: (typeof isOdtDocument === 'function') ? isOdtDocument : null,
+            isProseDraftEligible: (typeof isProseDraftEligible === 'function') ? isProseDraftEligible : null,
+            getWritingDrafts: (typeof getWritingDrafts === 'function') ? getWritingDrafts : null,
+            getWritingAbandonedNote: (typeof getWritingAbandonedNote === 'function') ? getWritingAbandonedNote : null,
+            getWritingAppReleases: (typeof getWritingAppReleases === 'function') ? getWritingAppReleases : null,
+            resolveDocumentBlob: (typeof resolveDocumentBlob === 'function') ? resolveDocumentBlob : null,
+            dbGetCachedFile: (typeof dbGetCachedFile === 'function') ? dbGetCachedFile : null,
+            dbSaveCachedFile: (typeof dbSaveCachedFile === 'function') ? dbSaveCachedFile : null
+          }
+        });
+
+        const pdfBlob = new Blob([result.pdfBytes], { type: 'application/pdf' });
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const fileName = `Oeuvres_completes_L_antre_du_caddrillage_${dateStr}.pdf`;
+
+        const dlUrl = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(dlUrl);
+        }, 8000);
+
+        const skippedInfo = (result.skippedItems && result.skippedItems.length > 0)
+          ? ` (${result.skippedItems.length} ignoré(s))`
+          : '';
+        showToast(`Œuvres complètes.pdf généré : ${result.totalWorks} textes, ${result.totalPages} pages${skippedInfo} !`, '📚');
+      } catch (err) {
+        console.error('Erreur lors de la génération de Œuvres complètes.pdf :', err);
+        showToast(`Erreur lors de la génération du PDF : ${err && err.message ? err.message : 'inconnue'}`, '⚠️');
+      } finally {
+        btnCompletePdf.disabled = false;
+        btnExport.disabled = false;
+        if (btnCompletePdfText) btnCompletePdfText.textContent = origPdfText;
+      }
+    });
+  }
 }
 
 window.openPdfReaderFromAdmin = async function(id) {
@@ -9719,19 +9872,24 @@ window.openEditModal = async function(id) {
     const editAppMacUrl = document.getElementById('editAppMacUrl');
     const editAppWindowsUrl = document.getElementById('editAppWindowsUrl');
     const editAppAndroidUrl = document.getElementById('editAppAndroidUrl');
+    const editAppPdfUrl = document.getElementById('editAppPdfUrl');
     const editAppMacFile = document.getElementById('editAppMacFile');
     const editAppWindowsFile = document.getElementById('editAppWindowsFile');
     const editAppAndroidFile = document.getElementById('editAppAndroidFile');
+    const editAppPdfFile = document.getElementById('editAppPdfFile');
     const editCurrentAppMacInfo = document.getElementById('editCurrentAppMacInfo');
     const editCurrentAppWindowsInfo = document.getElementById('editCurrentAppWindowsInfo');
     const editCurrentAppAndroidInfo = document.getElementById('editCurrentAppAndroidInfo');
+    const editCurrentAppPdfInfo = document.getElementById('editCurrentAppPdfInfo');
 
     if (editAppMacUrl) editAppMacUrl.value = currentApps.macUrl || '';
     if (editAppWindowsUrl) editAppWindowsUrl.value = currentApps.windowsUrl || '';
     if (editAppAndroidUrl) editAppAndroidUrl.value = currentApps.androidUrl || '';
+    if (editAppPdfUrl) editAppPdfUrl.value = currentApps.pdfBookUrl || '';
     if (editAppMacFile) editAppMacFile.value = '';
     if (editAppWindowsFile) editAppWindowsFile.value = '';
     if (editAppAndroidFile) editAppAndroidFile.value = '';
+    if (editAppPdfFile) editAppPdfFile.value = '';
 
     if (editCurrentAppMacInfo) {
       editCurrentAppMacInfo.textContent = currentApps.macUrl
@@ -9747,6 +9905,11 @@ window.openEditModal = async function(id) {
       editCurrentAppAndroidInfo.textContent = currentApps.androidUrl
         ? `Lien configuré : ${currentApps.androidUrl.length > 55 ? currentApps.androidUrl.substring(0, 52) + '...' : currentApps.androidUrl}`
         : 'Laissez vide ou modifiez le lien / fichier pour Android.';
+    }
+    if (editCurrentAppPdfInfo) {
+      editCurrentAppPdfInfo.textContent = currentApps.pdfBookUrl
+        ? `PDF configuré : ${currentApps.pdfBookUrl.length > 55 ? currentApps.pdfBookUrl.substring(0, 52) + '...' : currentApps.pdfBookUrl}`
+        : 'Laissez vide ou sélectionnez un fichier .pdf pour le livre imprimable.';
     }
 
     const modal = document.getElementById('editModal');
@@ -10544,14 +10707,17 @@ function initEditForm() {
         const editAppMacUrl = document.getElementById('editAppMacUrl');
         const editAppWindowsUrl = document.getElementById('editAppWindowsUrl');
         const editAppAndroidUrl = document.getElementById('editAppAndroidUrl');
+        const editAppPdfUrl = document.getElementById('editAppPdfUrl');
         const editAppMacFile = document.getElementById('editAppMacFile');
         const editAppWindowsFile = document.getElementById('editAppWindowsFile');
         const editAppAndroidFile = document.getElementById('editAppAndroidFile');
+        const editAppPdfFile = document.getElementById('editAppPdfFile');
 
         const existingApps = getWritingAppReleases(currentEditingWriting) || {};
         let macUrl = editAppMacUrl ? editAppMacUrl.value.trim() : (existingApps.macUrl || '');
         let windowsUrl = editAppWindowsUrl ? editAppWindowsUrl.value.trim() : (existingApps.windowsUrl || '');
         let androidUrl = editAppAndroidUrl ? editAppAndroidUrl.value.trim() : (existingApps.androidUrl || '');
+        let pdfBookUrl = editAppPdfUrl ? editAppPdfUrl.value.trim() : (existingApps.pdfBookUrl || '');
 
         if (editAppMacFile && editAppMacFile.files && editAppMacFile.files[0]) {
           const file = editAppMacFile.files[0];
@@ -10595,10 +10761,25 @@ function initEditForm() {
           }
         }
 
+        if (editAppPdfFile && editAppPdfFile.files && editAppPdfFile.files[0]) {
+          const file = editAppPdfFile.files[0];
+          if (file.size <= 50 * 1024 * 1024) {
+            try {
+              const up = await uploadPdfToSupabase(file, `${currentEditingWriting.id}_book_pdf`);
+              pdfBookUrl = up.publicUrl;
+            } catch (e) {
+              console.warn('Erreur upload edit livre PDF:', e);
+            }
+          } else {
+            showToast(`Le livre PDF (${formatFileSize(file.size)}) dépasse 50 Mo. Veuillez utiliser un lien direct.`, 'warning');
+          }
+        }
+
         const updatedApps = { ...existingApps };
         if (macUrl) updatedApps.macUrl = macUrl; else delete updatedApps.macUrl;
         if (windowsUrl) updatedApps.windowsUrl = windowsUrl; else delete updatedApps.windowsUrl;
         if (androidUrl) updatedApps.androidUrl = androidUrl; else delete updatedApps.androidUrl;
+        if (pdfBookUrl) updatedApps.pdfBookUrl = pdfBookUrl; else delete updatedApps.pdfBookUrl;
 
         currentEditingWriting.appReleases = updatedApps;
         setWritingAppReleases(currentEditingWriting.id, updatedApps);

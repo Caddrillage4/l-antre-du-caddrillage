@@ -2531,7 +2531,24 @@ body.theme-galaxy .poetry-fade-overlay {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 12px;
+}
+
+.admin-export-buttons-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+  width: 100%;
+}
+
+.btn-export-all.btn-export-complete-pdf {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.btn-export-all.btn-export-complete-pdf:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.16);
 }
 
 .btn-export-all {
